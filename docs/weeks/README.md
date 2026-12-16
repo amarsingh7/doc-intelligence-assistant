@@ -1,0 +1,28 @@
+# Build log, week by week
+
+One file per roadmap week: what was built, how it works, what was measured, and how to answer interview questions from this code.
+[progress.md](../../progress.md) has the short status; these files have the detail.
+
+| Week | Topic | Status | Notes |
+|---|---|---|---|
+| 1 | PDF -> pages -> chunks | Code complete 2026-12-16, not committed | [week-01-pdf-to-chunks.md](week-01-pdf-to-chunks.md) |
+| 2 | FastAPI + PostgreSQL | Not started | |
+| 3 | Ingestion into the database | Not started | |
+| 4 | Embeddings + vector search | Not started | |
+| 5 | RAG + LLM answers with citations | Not started | |
+| 6 | Flutter app | Not started | |
+| 7 | Evaluation + reliability | Not started | |
+| 8 | Polish + deployment | Not started | |
+
+## Sections in every week's file
+1. **Goal**: where this week sits in the pipeline.
+2. **What's in the repo**: each file, its job, and its main function.
+3. **How it works**: the data flow with real example values, then each step.
+4. **Design decisions**: what was chosen, why, and what it costs.
+5. **What was measured**: real numbers only.
+6. **Failure cases**: what breaks, and whether it's handled.
+7. **Tests**: what each test proves.
+8. **How to run it.**
+9. **Interview questions**: short answers backed by this repo.
+10. **Check yourself**: questions to answer without looking.
+11. **Carried to next week.**
