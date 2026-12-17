@@ -5,8 +5,8 @@ One file per roadmap week: what was built, how it works, what was measured, and 
 
 | Week | Topic | Status | Notes |
 |---|---|---|---|
-| 1 | PDF -> pages -> chunks | Code complete 2026-12-16, not committed | [week-01-pdf-to-chunks.md](week-01-pdf-to-chunks.md) |
-| 2 | FastAPI + PostgreSQL | Not started | |
+| 1 | PDF -> pages -> chunks | Done 2026-12-16, committed on branch `week-1-pdf-to-chunks` | [week-01-pdf-to-chunks.md](week-01-pdf-to-chunks.md) |
+| 2 | FastAPI + PostgreSQL + Docker | Done 2026-12-17, committed on branch `week-2-api`, verified in Docker | [week-02-api-and-database.md](week-02-api-and-database.md) |
 | 3 | Ingestion into the database | Not started | |
 | 4 | Embeddings + vector search | Not started | |
 | 5 | RAG + LLM answers with citations | Not started | |

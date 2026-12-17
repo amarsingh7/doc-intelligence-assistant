@@ -1,6 +1,6 @@
 # Week 1: PDF -> pages -> chunks
 
-**Status:** code complete 2026-12-16, 14 tests passing, not committed yet.
+**Status:** done 2026-12-16, 14 tests passing, committed on branch `week-1-pdf-to-chunks` (3 commits).
 **Who wrote what:** `extract.py` by hand (Dec 6), PDF-header check added with Claude (Dec 16). `chunker.py`, `ingest.py`, the tests, `pytest.ini` and `requirements.txt` written with Claude (Dec 16).
 - [ ] I have read `chunker.py` line by line and can explain every function.
 
@@ -193,7 +193,7 @@ Answer without looking, then check the code.
 6. Where would OCR plug in, and what would it change in `extract_pages`?
 
 ## 11. Carried to Week 2
-- Commit Week 1 in small commits.
+- ~~Commit Week 1 in small commits.~~ Done.
 - `doc_id` becomes a database id instead of the file name.
 - The upload endpoint calls `ingest()`/`chunk_pages()` directly. `FileNotFoundError` and `ValueError` map to HTTP 400.
 - Start the evaluation question list from [samples/README.md](../../backend/samples/README.md) facts.
