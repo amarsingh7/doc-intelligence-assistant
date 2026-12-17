@@ -1,13 +1,16 @@
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from chunker import check_chunk_sizes
 
 
 class Settings(BaseSettings):
     """App settings.
 
     Each field can be overridden by an environment variable with the same name
-    (DATABASE_URL, UPLOAD_DIR, MAX_UPLOAD_BYTES) or by a line in backend/.env.
+    (DATABASE_URL, CHUNK_SIZE, ...) or by a line in backend/.env.
     The defaults match docker-compose.yml.
     """
 
@@ -16,3 +19,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://rag:rag@localhost:5432/rag"
     upload_dir: Path = Path("data/uploads")
     max_upload_bytes: int = 20 * 1024 * 1024  # 20 MB
+    chunk_size: int = 800  # characters; see docs/weeks/week-01 for why
+    chunk_overlap: int = 100
+
+    @model_validator(mode="after")
+    def _chunk_sizes_are_valid(self) -> "Settings":
+        # Fail at startup, not on the first upload.
+        check_chunk_sizes(self.chunk_size, self.chunk_overlap)
+        return self

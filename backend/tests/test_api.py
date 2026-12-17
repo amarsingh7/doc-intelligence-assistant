@@ -8,6 +8,7 @@ import pytest
 SAMPLES = Path(__file__).parent.parent / "samples"
 CLEAN = SAMPLES / "01_clean_paper.pdf"
 TWO_COLUMN = SAMPLES / "02_two_column_table.pdf"
+SCANNED = SAMPLES / "03_scanned_contract.pdf"
 
 
 def upload(client, path: Path):
@@ -30,8 +31,35 @@ def test_upload_stores_metadata_and_file(client):
     assert doc["filename"] == "01_clean_paper.pdf"
     assert doc["page_count"] == 4
     assert doc["size_bytes"] == CLEAN.stat().st_size
-    assert doc["status"] == "uploaded"
+    assert doc["status"] == "ready"
+    assert doc["chunk_count"] == 12  # same as the Week 1 CLI with 800/100
     assert stored_file(client, doc["id"]).read_bytes() == CLEAN.read_bytes()
+
+
+def test_uploaded_chunks_can_be_inspected(client):
+    doc = upload(client, CLEAN).json()
+
+    chunks = client.get(f"/documents/{doc['id']}/chunks").json()
+    assert [c["chunk_index"] for c in chunks] == list(range(12))
+    assert [c["page_number"] for c in chunks] == [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4]
+    assert "We studied 42 rooftop apiaries" in chunks[0]["text"]
+    assert client.get(f"/documents/{uuid4()}/chunks").status_code == 404
+
+
+def test_scanned_pdf_is_stored_as_no_text(client):
+    response = upload(client, SCANNED)
+
+    assert response.status_code == 201
+    doc = response.json()
+    assert (doc["status"], doc["page_count"], doc["chunk_count"]) == ("no_text", 2, 0)
+    assert client.get(f"/documents/{doc['id']}/chunks").json() == []
+
+
+def test_chunk_settings_are_used(client, monkeypatch):
+    monkeypatch.setattr(client.app.state.settings, "chunk_size", 300)
+    monkeypatch.setattr(client.app.state.settings, "chunk_overlap", 50)
+
+    assert upload(client, CLEAN).json()["chunk_count"] == 35  # measured in Week 1
 
 
 @pytest.mark.parametrize(
@@ -60,8 +88,9 @@ def test_list_is_newest_first(client):
     first = upload(client, CLEAN).json()
     second = upload(client, TWO_COLUMN).json()
 
-    ids = [d["id"] for d in client.get("/documents").json()]
-    assert ids == [second["id"], first["id"]]
+    listed = client.get("/documents").json()
+    assert [d["id"] for d in listed] == [second["id"], first["id"]]
+    assert [d["chunk_count"] for d in listed] == [8, 12]
 
 
 def test_get_one_document(client):
@@ -72,11 +101,14 @@ def test_get_one_document(client):
     assert client.get("/documents/not-a-uuid").status_code == 422
 
 
-def test_delete_removes_row_and_file(client):
+def test_delete_removes_row_chunks_and_file(client):
     doc = upload(client, CLEAN).json()
 
     assert client.delete(f"/documents/{doc['id']}").status_code == 204
     assert not stored_file(client, doc["id"]).exists()
+    with client.app.state.pool.connection() as conn:
+        left = conn.execute("SELECT count(*) AS n FROM chunks WHERE document_id = %s", (doc["id"],))
+        assert left.fetchone()["n"] == 0  # removed by ON DELETE CASCADE
     assert client.get(f"/documents/{doc['id']}").status_code == 404
     assert client.delete(f"/documents/{doc['id']}").status_code == 404
 

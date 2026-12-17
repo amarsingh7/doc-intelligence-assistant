@@ -36,5 +36,5 @@ def client(test_database_url, tmp_path):
     app = create_app(settings)
     with TestClient(app) as client:  # `with` runs the app's startup and shutdown
         with app.state.pool.connection() as conn:
-            conn.execute("TRUNCATE documents")  # every test starts empty
+            conn.execute("TRUNCATE documents CASCADE")  # every test starts empty (CASCADE: chunks too)
         yield client

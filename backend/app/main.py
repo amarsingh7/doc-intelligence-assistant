@@ -12,6 +12,8 @@ from app import documents
 from app.config import Settings
 from app.db import create_pool, get_conn, init_schema
 
+# Show our own INFO logs (e.g. "Ingested ...") next to uvicorn's.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
