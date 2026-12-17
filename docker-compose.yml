@@ -1,14 +1,16 @@
-# Local PostgreSQL + pgvector for development.
-# Start: docker compose up -d db      Stop: docker compose down      Wipe data: docker compose down -v
+# The backend: PostgreSQL + pgvector, and the API. Ollama runs on the host (see README).
+#   Everything:                 docker compose up -d --build     then http://127.0.0.1:8000/docs
+#   Only the database (to run the API with uvicorn --reload):  docker compose up -d db
+#   Stop: docker compose down      Wipe documents and data: docker compose down -v
 services:
   db:
     image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: rag
-      POSTGRES_PASSWORD: rag # local development only
+      POSTGRES_PASSWORD: rag # local development only: change it on a real server
       POSTGRES_DB: rag
     ports:
-      - "5432:5432"
+      - "5432:5432" # for tests, psql and the API run outside Docker
     volumes:
       - pgdata:/var/lib/postgresql/data # data survives container restarts
     healthcheck:
@@ -17,5 +19,28 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy # start only once Postgres accepts connections
+    environment:
+      # Inside Docker, "db" is the database container's address (the service name).
+      DATABASE_URL: postgresql://rag:rag@db:5432/rag
+      # The host machine's Ollama, which already has the model downloaded.
+      OLLAMA_URL: http://host.docker.internal:11434
+      LOG_LEVEL: INFO
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Docker Desktop has this name already; Linux needs this line
+    ports:
+      # Every network interface, so a phone on the same Wi-Fi can connect (so can anyone
+      # else on it: there's no login). "127.0.0.1:8000:8000" = this computer only.
+      # Stop any uvicorn on port 8000 first.
+      - "8000:8000"
+    volumes:
+      - uploads:/data/uploads # uploaded PDFs survive container rebuilds
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  uploads:

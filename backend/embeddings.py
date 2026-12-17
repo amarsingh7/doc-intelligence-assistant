@@ -1,5 +1,6 @@
 """Turn text into embeddings: lists of numbers where similar meaning = nearby vectors."""
 import logging
+import os
 import time
 
 import numpy as np
@@ -23,7 +24,11 @@ class Embedder:
     def __init__(self, model_name: str = DEFAULT_MODEL):
         started = time.perf_counter()
         self.model_name = model_name
-        self._model = SentenceTransformer(model_name)
+        # In Docker the model is inside the image and HF_HUB_OFFLINE=1 (see Dockerfile).
+        # Load it from disk without asking the Hub; otherwise every start logs
+        # a "Could not reach the Hub" warning.
+        offline = os.environ.get("HF_HUB_OFFLINE", "").lower() in ("1", "true", "yes")
+        self._model = SentenceTransformer(model_name, local_files_only=offline)
         self.dimension: int = self._model.get_embedding_dimension()
         logger.info(
             "Loaded embedding model %s (%d dimensions) in %.1f s",

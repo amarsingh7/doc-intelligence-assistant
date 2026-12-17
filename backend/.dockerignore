@@ -1,0 +1,14 @@
+# Only the app code goes into the image. Tests and eval run from your machine.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+data/
+chunks.json
+tests/
+eval/
+samples/
+Dockerfile
+.dockerignore
