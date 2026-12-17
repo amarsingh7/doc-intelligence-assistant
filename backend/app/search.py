@@ -1,4 +1,5 @@
-"""Semantic search: a question in, the most similar chunks out. No LLM yet (Week 5)."""
+"""Semantic search: a question in, the most similar chunks out. No LLM here;
+app/ask.py passes these chunks to one."""
 import logging
 import time
 from uuid import UUID
@@ -8,6 +9,7 @@ from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.db import get_conn
+from embeddings import Embedder
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["search"])
@@ -37,18 +39,27 @@ class SearchResponse(BaseModel):
 
 @router.post("/search", response_model=SearchResponse)
 def search(body: SearchRequest, request: Request, conn: Connection = Depends(get_conn)):
-    if body.document_id is not None:
-        exists = conn.execute("SELECT 1 FROM documents WHERE id = %s", (body.document_id,))
+    rows = find_chunks(conn, request.app.state.embedder, body.question, body.document_id, body.top_k)
+    return {"question": body.question, "results": rows}
+
+
+def find_chunks(
+    conn: Connection, embedder: Embedder, question: str, document_id: UUID | None, top_k: int
+) -> list[dict]:
+    """The top_k chunks closest in meaning to the question. Used by /search and /ask.
+    Raises 404 if document_id is given but doesn't exist."""
+    if document_id is not None:
+        exists = conn.execute("SELECT 1 FROM documents WHERE id = %s", (document_id,))
         if exists.fetchone() is None:
             raise HTTPException(404, "Document not found.")
 
     started = time.perf_counter()
-    question_vector = request.app.state.embedder.embed([body.question])[0]
+    question_vector = embedder.embed([question])[0]
     embedded = time.perf_counter()
 
     # Only fixed strings go into the SQL text; every value is a parameter.
     conditions = ["c.embedding IS NOT NULL"]  # chunks stored before Week 4 have none
-    if body.document_id is not None:
+    if document_id is not None:
         conditions.append("c.document_id = %(document_id)s")
     rows = conn.execute(
         f"""
@@ -59,11 +70,11 @@ def search(body: SearchRequest, request: Request, conn: Connection = Depends(get
         ORDER BY c.embedding <=> %(question)s
         LIMIT %(top_k)s
         """,
-        {"question": question_vector, "document_id": body.document_id, "top_k": body.top_k},
+        {"question": question_vector, "document_id": document_id, "top_k": top_k},
     ).fetchall()
 
     logger.info(
         "Search: embed %.0f ms, query %.0f ms, %d results",
         (embedded - started) * 1000, (time.perf_counter() - embedded) * 1000, len(rows),
     )
-    return {"question": body.question, "results": rows}
+    return rows

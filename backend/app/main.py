@@ -8,19 +8,22 @@ from fastapi.responses import JSONResponse
 from psycopg import Connection
 from psycopg_pool import PoolTimeout
 
-from app import documents, search
+from app import ask, documents, search
 from app.config import Settings
 from app.db import create_pool, get_conn, init_database
 from embeddings import Embedder
+from llm import LLM, OllamaLLM
 
 # Show our own INFO logs (e.g. "Ingested ...") next to uvicorn's.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings | None = None, embedder: Embedder | None = None) -> FastAPI:
-    """Build the app. Tests pass their own Settings (test database, temp folder)
-    and one shared Embedder, so the model loads once per test run."""
+def create_app(
+    settings: Settings | None = None, embedder: Embedder | None = None, llm: LLM | None = None
+) -> FastAPI:
+    """Build the app. Tests pass their own Settings (test database, temp folder),
+    one shared Embedder (so the model loads once per test run), and a fake LLM."""
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -39,12 +42,18 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
         app.state.settings = settings
         app.state.embedder = model
         app.state.pool = pool
+        # No connection is made here: if Ollama is down, upload and search still
+        # work, and only /ask answers 503 until it's back.
+        app.state.llm = llm or OllamaLLM(
+            settings.llm_model, settings.ollama_url, settings.llm_timeout_seconds
+        )
         yield
         pool.close()
 
     app = FastAPI(title="Document Intelligence Assistant", lifespan=lifespan)
     app.include_router(documents.router)
     app.include_router(search.router)
+    app.include_router(ask.router)
 
     @app.exception_handler(psycopg.OperationalError)
     async def database_unavailable(request: Request, exc: psycopg.OperationalError):

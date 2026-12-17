@@ -37,10 +37,33 @@ def embedder() -> Embedder:
     return Embedder()
 
 
+class FakeLLM:
+    """Stands in for Ollama: returns `reply` (or raises `error`) and records every prompt.
+    Tests stay fast and don't need Ollama running."""
+
+    def __init__(self):
+        self.reply = "I could not find this in the document."
+        self.error: Exception | None = None
+        self.on_generate = lambda: None  # lets a test look at the app mid-generation
+        self.prompts: list[str] = []
+
+    def generate(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        self.on_generate()
+        if self.error:
+            raise self.error
+        return self.reply
+
+
 @pytest.fixture
-def client(test_database_url, embedder, tmp_path):
+def fake_llm() -> FakeLLM:
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(test_database_url, embedder, fake_llm, tmp_path):
     settings = Settings(database_url=test_database_url, upload_dir=tmp_path / "uploads")
-    app = create_app(settings, embedder=embedder)
+    app = create_app(settings, embedder=embedder, llm=fake_llm)
     with TestClient(app) as client:  # `with` runs the app's startup and shutdown
         with app.state.pool.connection() as conn:
             conn.execute("TRUNCATE documents CASCADE")  # every test starts empty (CASCADE: chunks too)

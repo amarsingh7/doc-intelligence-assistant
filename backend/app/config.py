@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+import llm
 from chunker import check_chunk_sizes
 from embeddings import DEFAULT_MODEL
 
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
     chunk_size: int = 800  # characters; see docs/weeks/week-01 for why
     chunk_overlap: int = 100
     embedding_model: str = DEFAULT_MODEL  # its vector size must match schema.sql
+    llm_model: str = llm.DEFAULT_MODEL  # any model you've pulled: `ollama list`
+    ollama_url: str = llm.DEFAULT_URL
+    llm_timeout_seconds: float = 180.0  # CPU-only answers take tens of seconds
 
     @model_validator(mode="after")
     def _chunk_sizes_are_valid(self) -> "Settings":
