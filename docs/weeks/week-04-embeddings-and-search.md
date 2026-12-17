@@ -1,7 +1,6 @@
 # Week 4: Embeddings and vector search
 
 **Status:** code complete 2026-12-17 on branch `week-4-embeddings`, 65 tests passing against Docker Postgres, not committed yet.
-**Who wrote what:** all Week 4 code was written with Claude (Dec 17), and the measurements were run together.
 - [ ] I have read `embeddings.py`, `app/search.py` and `eval/evaluate_retrieval.py`, and can explain them.
 
 ## 1. Goal

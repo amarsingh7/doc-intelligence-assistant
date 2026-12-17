@@ -25,7 +25,7 @@ flowchart LR
     api -- "generate(prompt)" --> ollama["Ollama on the host<br/>llama3.2:3b"]
 ```
 
-- **Upload:** PDF → text per page (PyMuPDF) → clean → chunks of 800 characters with 100 overlap, never crossing a page → one 384-number embedding per chunk (`all-MiniLM-L6-v2`) → stored in one transaction with the file.
+- **Upload:** PDF → text per page (PyMuPDF; tables become one line per row, "Plan: Pro; Customers: 610") → clean → chunks of 800 characters with 100 overlap, never crossing a page → one 384-number embedding per chunk (`all-MiniLM-L6-v2`) → stored in one transaction with the file.
 - **Question:** embed the question → 3 nearest chunks by cosine distance (pgvector) → prompt with numbered passages and their pages → LLM → answer with `[n]` citations → saved to the chat history.
 - **Ingestion is separate from answering**: a PDF is parsed and embedded once, never per question.
 
@@ -37,14 +37,14 @@ Measured on 4 fictional PDFs and 50 questions (42 answerable, 8 not answerable f
 
 | What | Result |
 |---|---|
-| Retrieval Recall@3, within the question's document | **0.98** (41/42), MRR 0.88 |
-| Answerable questions answered correctly and cited | **33/42** |
+| Retrieval Recall@3, within the question's document | **1.00** (42/42), MRR 0.90 |
+| Answerable questions answered correctly and cited | **36/42** (33/42 before the quality fixes) |
 | Unanswerable questions answered "not found" | **8/8** |
-| Answers containing a fact that is not in the documents | **0** of 36 reviewed |
+| Answers containing a fact that is not in the documents | **0** |
 | Search through the API | median 20-26 ms running natively, 72 ms in Docker on Windows |
 | Answer through the API | median 19-26 s across runs; most of it is the 3B model reading the prompt on a CPU |
 
-The weak spots are tables (2/5), a rule that changes on a date, a question that needs two passages, and a prompt injection in a PDF that made the model refuse. Most come from the small local model; tables also lose their structure in PDF text extraction. Details are in the report.
+The 6 remaining failures all had the right passage retrieved, so the small local model causes them. They are a table total, a rule that changes on a date, a question that needs two passages, a contradiction it missed, a wrong citation, and a prompt injection in a PDF that made the model refuse. Two cheap fixes after Week 8 measured +3 answers: tables are extracted as rows with their column names, and citations of the document's own section numbers (`[3.2]`) are mapped back to the passage. Details are in the report.
 
 ## Quick start (Docker)
 
@@ -93,9 +93,9 @@ Stop the `api` container first (`docker compose stop api`): both use port 8000. 
 
 ```bash
 cd backend
-pytest                                         # 274 tests; needs the database, not Ollama
+pytest                                         # 287 tests; needs the database, not Ollama
 python eval/evaluate_retrieval.py              # Recall@K, Precision@K, MRR (no server needed)
-python eval/evaluate_answers.py                # the 50-question answer eval (needs Ollama, ~12 min)
+python eval/evaluate_answers.py                # the 50-question answer eval (needs Ollama, ~16 min)
 python eval/measure_latency.py --ask 5         # timings through the running API
 
 cd ../mobile
@@ -143,10 +143,10 @@ At startup the API logs the settings in effect (without the password) and whethe
 ```
 backend/
   app/            FastAPI app: routes, database, settings, logging (main.py builds it)
-  extract.py      PDF → text per page (PyMuPDF)
+  extract.py      PDF → text per page (PyMuPDF), tables as rows with headers
   chunker.py      text → overlapping chunks that end at sentence boundaries
   embeddings.py   text → vectors (Sentence Transformers)
-  rag.py          prompt building, citation parsing, "not found" detection
+  rag.py          prompt building, citation parsing and repair, "not found" detection
   llm.py          generate(prompt) -> str, backed by Ollama
   eval/           evaluation questions, scripts and results
   tests/          pytest
@@ -163,8 +163,8 @@ docker-compose.yml
 - **No login or permissions.** Anyone who can reach port 8000 can read and delete every document. Docker publishes the port on every network interface. That's how a phone on the same Wi-Fi can use the app, but anyone else on that Wi-Fi can too. On a network you don't trust, change `"8000:8000"` to `"127.0.0.1:8000:8000"` in docker-compose.yml.
 - **Slow answers on a CPU:** 19 s median with a 3B model. A GPU or a hosted LLM would change this; only `llm.py` would need a new class.
 - **Scanned PDFs have no text** and are stored as `no_text` (no OCR).
-- **Tables lose their structure** in text extraction, so table questions are the weakest (2/5).
-- **The small model sometimes cites the document's own section numbers** (`[3.2]`) instead of passage numbers, so the citation is dropped.
+- **Tables are only found if they have drawn lines**, and finding them costs about 1.2 s per uploaded page that has lines. A table without lines stays flattened into loose numbers.
+- **The small model sometimes cites the document's own section numbers** (`[3.2]`). The API maps them back to the passage holding that heading, but only when exactly one passage holds it; otherwise the citation is dropped.
 - **Only measured one question at a time.** Several people asking at once was not tested.
 
 ## Running it on a server (not done)

@@ -41,6 +41,26 @@ Answer:"""
 
 
 _CITATION = re.compile(r"\[([\d,\s]+)\]")  # [2], [1, 3], [1,3]
+_SECTION_CITATION = re.compile(r"\[(\d+(?:\.\d+)+)\]")  # [3.2], [4.3.1]
+
+
+def resolve_section_citations(answer: str, passages: list[str]) -> str:
+    """Turn a citation of the document's own section number, like [4.3], into
+    the number of the one passage that has that section's heading ("4.3 Hotels").
+
+    The model reads "4.3 Hotels The travel desk..." and cites [4.3] instead of
+    the passage's [1]. Week 7 lost 2 correct answers this way, and a prompt rule
+    against it changed nothing (measured). A citation stays as it is when no
+    passage, or more than one, has the heading: then it's dropped as invalid.
+    """
+
+    def replace(match: re.Match) -> str:
+        # The number, not inside a longer one ("v3.2"), followed by a capitalised word.
+        heading = re.compile(rf"(?<![\w.]){re.escape(match.group(1))}\s+[A-Z]")
+        found = [n for n, text in enumerate(passages, start=1) if heading.search(text)]
+        return f"[{found[0]}]" if len(found) == 1 else match.group(0)
+
+    return _SECTION_CITATION.sub(replace, answer)
 
 
 def cited_numbers(answer: str, passage_count: int) -> list[int]:

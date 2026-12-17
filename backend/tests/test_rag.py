@@ -1,6 +1,8 @@
 import pytest
 
-from rag import NOT_FOUND, Passage, build_prompt, cited_numbers, is_not_found
+from rag import (
+    NOT_FOUND, Passage, build_prompt, cited_numbers, is_not_found, resolve_section_citations,
+)
 
 PASSAGES = [
     Passage("paper.pdf", 1, "We studied 42 rooftop apiaries."),
@@ -52,3 +54,34 @@ def test_cited_numbers(answer, expected):
 )
 def test_is_not_found(answer, expected):
     assert is_not_found(answer) is expected
+
+
+HANDBOOK = [
+    "Tarang Labs Employee Handbook v3.2 - page 2. 4.2 Flights Flights are booked in economy class.",
+    "4.3 Hotels The travel desk books hotels within the following nightly limits. City category: "
+    "Other Indian cities; Limit per night: Rs 4,000. Growth %: 18.6; Headcount: 34.",
+    "3.2 Sick leave From the third consecutive day of sickness, a certificate is needed. 27.6 percent.",
+]
+
+
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        ("The limit is Rs 4,000. [4.3]", "The limit is Rs 4,000. [2]"),  # heading "4.3 Hotels"
+        ("From the third day. [3.2]", "From the third day. [3]"),  # not the footer "v3.2"
+        ("Economy class [4.2], hotels [4.3].", "Economy class [1], hotels [2]."),
+        ("Already fine [2].", "Already fine [2]."),
+        ("No such section [9.9].", "No such section [9.9]."),  # left as is, then dropped
+        ("A value, not a heading [18.6].", "A value, not a heading [18.6]."),  # "18.6;"
+        ("A percentage [27.6].", "A percentage [27.6]."),  # "27.6 percent": lower case
+    ],
+)
+def test_section_numbers_cited_as_passages_are_resolved(answer, expected):
+    assert resolve_section_citations(answer, HANDBOOK) == expected
+
+
+def test_a_section_heading_in_two_passages_is_not_guessed():
+    passages = ["4.3 Hotels Part one.", "4.3 Hotels Part two, repeated heading."]
+
+    assert resolve_section_citations("Limit [4.3].", passages) == "Limit [4.3]."
+    assert cited_numbers("Limit [4.3].", passage_count=2) == []

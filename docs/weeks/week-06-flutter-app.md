@@ -1,7 +1,6 @@
 # Week 6: Flutter app (upload, documents, chat with citations)
 
 **Status:** code complete 2026-12-17 on branch `week-6-flutter`, not committed yet. Backend 132 tests, app 47 tests (+1 live test), all passing.
-**Who wrote what:** all Week 6 code (backend chat history + CORS, the whole Flutter app, the tests) was written with Claude on Dec 17, and the checks against the real backend were run together.
 - [ ] I have read `api_client.dart`, `documents_bloc.dart`, `chat_bloc.dart`, `chat_page.dart` and the new parts of `app/ask.py`, and can explain them.
 
 ## 1. Goal

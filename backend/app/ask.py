@@ -16,7 +16,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.db import get_conn
 from app.search import find_chunks
 from llm import LLMError
-from rag import NOT_FOUND, Passage, build_prompt, cited_numbers, is_not_found
+from rag import (
+    NOT_FOUND, Passage, build_prompt, cited_numbers, is_not_found, resolve_section_citations,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["ask"])
@@ -82,6 +84,7 @@ def ask(body: AskRequest, request: Request):
         logger.error("LLM failed: %s", e)
         raise HTTPException(503, str(e)) from e
 
+    answer = resolve_section_citations(answer, [c["text"] for c in chunks])  # [4.3] -> [1]
     found = not is_not_found(answer)
     numbers = cited_numbers(answer, len(chunks)) if found else []
     logger.info(

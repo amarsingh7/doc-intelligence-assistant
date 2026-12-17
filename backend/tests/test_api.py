@@ -122,7 +122,7 @@ def test_list_is_newest_first(client):
 
     listed = client.get("/documents").json()
     assert [d["id"] for d in listed] == [second["id"], first["id"]]
-    assert [d["chunk_count"] for d in listed] == [8, 12]
+    assert [d["chunk_count"] for d in listed] == [9, 12]  # 9: tables as rows (was 8)
 
 
 def test_get_one_document(client):

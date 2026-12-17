@@ -15,7 +15,7 @@ from extract import extract_pages
 BACKEND = Path(__file__).parent.parent
 QUESTIONS = json.loads((BACKEND / "eval" / "questions.json").read_text(encoding="utf-8"))
 
-MEASURED_HITS = 41  # of 42 answerable, on 2026-12-17. The miss: q26, a bare table row.
+MEASURED_HITS = 42  # of 42 answerable. Was 41 until tables became rows with headers (q26).
 
 
 def test_recall_at_3_does_not_drop(embedder):

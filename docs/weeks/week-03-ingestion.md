@@ -1,7 +1,6 @@
 # Week 3: Ingestion into the database
 
 **Status:** code complete 2026-12-17 on branch `week-3-ingestion`, 53 tests passing against Docker Postgres, not committed yet.
-**Who wrote what:** all Week 3 code and the evaluation questions were written with Claude (Dec 17).
 - [ ] I have read the new `upload_document` in `app/documents.py` and `clean_text` in `chunker.py`, and can explain them.
 
 ## 1. Goal

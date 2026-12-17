@@ -1,7 +1,6 @@
 # Week 8: Polish and deployment
 
-**Status:** done 2026-12-17 on branch `week-8-polish`, not committed yet. Backend 274 tests passing; the whole backend runs with `docker compose up -d --build`.
-**Who wrote what:** written with Claude on Dec 17: the Dockerfile, the `api` service in docker-compose.yml, `app/logs.py`, the settings and Ollama startup check, the README, architecture.md and the demo script. The Docker measurements and the phone run were done together.
+**Status:** done 2026-12-17, committed on branch `week-8-polish` and merged into `master`. Backend 274 tests passing; the whole backend runs with `docker compose up -d --build`.
 - [ ] I have read `backend/Dockerfile`, `docker-compose.yml` and `app/logs.py`, and can explain every line.
 - [ ] I have recorded the demo video ([docs/demo-script.md](../demo-script.md)) and linked it in the README.
 

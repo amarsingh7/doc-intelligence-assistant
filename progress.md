@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 8 complete (2026-12-17), not committed. All 8 roadmap weeks are built; Weeks 1-7 committed. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
+Current week: 8 complete (2026-12-17). All 8 roadmap weeks are built, committed and merged into `master`. Quality fixes from the Week 7 evaluation done on `quality-fixes` (not committed). Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -59,7 +59,7 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 8: Polish and deployment ([notes](docs/weeks/week-08-polish-and-deployment.md))
-- Status: done 2026-12-17 on branch `week-8-polish`, not committed.
+- Status: done 2026-12-17, committed on branch `week-8-polish`, merged into `master`.
 - Built:
   - API Dockerfile: CPU-only PyTorch, model inside the image, non-root, healthcheck; `api` service in docker-compose.yml.
   - Request logging with request ids and a JSON 500 (`app/logs.py`).
@@ -79,6 +79,21 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Android: the APK builds (first build 419 s) and runs on my phone over Wi-Fi against the Docker backend. First install refused by MIUI until "Install via USB" was on. Uploaded one of my own PDFs from the phone and asked 3 questions: all cited, to the point, 11-26 s each.
 - What confused me: ___
 
+### After Week 8: Quality fixes ([notes](docs/weeks/quality-fixes.md), [report section 9](docs/evaluation-report.md#9-after-the-quality-fixes))
+- Status: done 2026-12-17 on branch `quality-fixes`, not committed.
+- Built:
+  - tables extracted as rows with column names (`extract.py`, PyMuPDF `find_tables`);
+  - citations of section numbers (`[3.2]`) mapped back to the passage holding that heading (`rag.py`).
+- To do: read `_page_text`, `_table_rows` and `resolve_section_citations`.
+- Measured, 4 full answer runs, model unloaded before each:
+  - 33 -> **36/42** answerable, no losses; tables 2/5 -> 4/5;
+  - Recall@3 within the document 42/42, MRR 0.90;
+  - table finder costs ~1.2 s per page with drawn lines.
+- Tried and removed:
+  - a prompt rule against section numbers: the model kept citing `[3.2]`;
+  - a near-duplicate filter: q19's contradicting passage was already in the top 3, so the Week 7 diagnosis was wrong.
+- Learned: a rerun with the model unloaded gives identical answers, but one added prompt sentence flipped 2 unrelated answers. Only count gains the change explains.
+
 ### Compressed plan (proposed 2026-12-16; finished early, all 8 weeks done by Dec 17)
 | Dates | Roadmap weeks | Focus |
 |---|---|---|
@@ -95,7 +110,8 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Number of eval questions: 50 (42 answerable, 8 unanswerable) on 3 text PDFs + 1 scanned (Week 7)
 - Week 7 (50 questions, llama3.2:3b, top 3): Recall@3 0.98 within a document, 0.93 across all; 33/42 answerable correct and cited; 8/8 unanswerable said not found; 31/36 answers fully supported by their citations on manual review, 0 with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s on a laptop CPU
 - Week 8 (Docker on Windows, same laptop): API image 2.67 GB, container start to ready ~9 s; /search p50 72 ms, p95 111 ms in Docker vs 26 ms / 43 ms native the same day; Recall@3 through the container 41/42
-- Number of tests: backend 274 (Week 8: + 20 logging/Ollama-check tests; Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
+- After Week 8, quality fixes (same 50 questions, llama3.2:3b, top 3): 36/42 answerable correct and cited (was 33), tables 4/5 (was 2/5), 8/8 unanswerable said not found, number check 36/37; Recall@3 1.00 (42/42) within a document, 0.95 across all, MRR 0.90; upload extraction +1.2 s per page with a ruled table
+- Number of tests: backend 287 (quality fixes: + 13; Week 8: + 20 logging/Ollama-check tests; Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

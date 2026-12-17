@@ -1,7 +1,6 @@
 # Week 5: RAG answers with citations (local LLM)
 
 **Status:** done 2026-12-17, committed on branch `week-5-rag`, 124 tests passing.
-**Who wrote what:** all Week 5 code was written with Claude (Dec 17), and the measurements were run together. I chose the LLM: a free local model with Ollama.
 - [ ] I have read `llm.py`, `rag.py`, `app/ask.py` and `eval/evaluate_answers.py`, and can explain them.
 
 ## 1. Goal

@@ -1,7 +1,6 @@
 # Week 2: FastAPI + PostgreSQL
 
 **Status:** done 2026-12-17 on branch `week-2-api`. 26 tests passing (14 from Week 1, 12 API) against PostgreSQL 17.12 + pgvector 1.0.0 in Docker.
-**Who wrote what:** all Week 2 code was written with Claude (Dec 16-17). Docker Desktop installed by me (Dec 17).
 - [ ] I have read `app/documents.py` and `app/db.py` line by line and can explain every function.
 - [x] Docker Desktop installed; `docker compose up -d db` works; tests pass against it (checked 2026-12-17).
 

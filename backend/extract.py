@@ -39,7 +39,7 @@ def read_pages(doc: pymupdf.Document, source: str) -> list[PageText]:
     """
     pages = []
     for i, page in enumerate(doc, start=1):
-        text = page.get_text()
+        text = _page_text(page)
         if not text.strip():
             logger.warning(f"Page {i} in {source} is empty.")
             continue
@@ -48,6 +48,53 @@ def read_pages(doc: pymupdf.Document, source: str) -> list[PageText]:
     if not pages:
         logger.warning(f"No pages extracted from {source}.")
     return pages
+
+
+def _page_text(page: pymupdf.Page) -> str:
+    """The page's text, with each table rewritten as one line per row: "Header: value; ...".
+
+    Plain extraction reads a table cell by cell, so a row comes out as
+    "Pro 610 799", far from its column names. In Week 7, search ranked that row
+    last for "How many customers are on the Pro plan?", and the model couldn't
+    tell which number was the Q3 total.
+    """
+    # The table finder looks for ruling lines, and it's slow (about 1.2 s per
+    # page on this laptop): skip pages that have no drawn lines at all, which
+    # cost nothing extra. Tables without lines aren't found.
+    tables = page.find_tables().tables if page.get_drawings() else []
+    if not tables:
+        return page.get_text()
+
+    areas = [pymupdf.Rect(t.bbox) for t in tables]
+    parts, written = [], set()
+    # Text blocks in the same order as page.get_text(); the table's blocks are
+    # replaced by its rows, where its first block was.
+    for x0, y0, x1, y1, text, *_ in page.get_text("blocks"):
+        middle = pymupdf.Point((x0 + x1) / 2, (y0 + y1) / 2)
+        table = next((n for n, area in enumerate(areas) if middle in area), None)
+        if table is None:
+            parts.append(text)
+        elif table not in written:
+            parts.append(_table_rows(page, tables[table]))
+            written.add(table)
+    return "\n".join(parts)
+
+
+def _table_rows(page: pymupdf.Page, table) -> str:
+    """One line per row, each value after its column name:
+    "Plan: Pro; Customers: 610; Avg price (Rs/month): 799."
+
+    Each cell is read by its area with normal text extraction: the table
+    finder's own cell text loses spaces and moves punctuation (18.6 -> "186\\n.").
+    """
+    rows = [[" ".join(page.get_textbox(cell).split()) if cell else "" for cell in row.cells]
+            for row in table.rows]
+    header, *body = rows
+    return "\n".join(
+        "; ".join(f"{name}: {value}" if name else value
+                  for name, value in zip(header, row) if value) + "."
+        for row in body
+    )
 
 if __name__ == "__main__":
     import sys

@@ -38,7 +38,9 @@ from embeddings import Embedder  # noqa: E402
 from eval.answer_checks import evidence_found, mentions, unsupported_numbers  # noqa: E402
 from extract import extract_pages  # noqa: E402
 from llm import DEFAULT_MODEL, OllamaLLM  # noqa: E402
-from rag import Passage, build_prompt, cited_numbers, is_not_found  # noqa: E402
+from rag import (  # noqa: E402
+    Passage, build_prompt, cited_numbers, is_not_found, resolve_section_citations,
+)
 
 
 def main() -> None:
@@ -73,8 +75,9 @@ def main() -> None:
         prompt = build_prompt(q["question"], [Passage(c.doc_id, c.page_number, c.text) for c in top])
 
         started = time.perf_counter()
-        answer = llm.generate(prompt)
+        raw_answer = llm.generate(prompt)
         seconds = time.perf_counter() - started
+        answer = resolve_section_citations(raw_answer, [c.text for c in top])  # as /ask does
 
         found = not is_not_found(answer)
         cited = [top[n - 1] for n in cited_numbers(answer, len(top))] if found else []
@@ -86,7 +89,9 @@ def main() -> None:
         unsupported = unsupported_numbers(answer, sources) if found else []
 
         results.append({"id": q["id"], "type": q["type"], "status": status, "seconds": round(seconds, 1),
-                        "question": q["question"], "answer": answer, "unsupported_numbers": unsupported,
+                        "question": q["question"], "answer": answer,
+                        **({"raw_answer": raw_answer} if raw_answer != answer else {}),
+                        "unsupported_numbers": unsupported,
                         "cited_pages": [c.page_number for c in cited],
                         "cited_with_evidence": sum(has_evidence), "cited_count": len(cited),
                         "cited_passages": [c.text for c in cited], **llm.last_stats})

@@ -49,7 +49,7 @@ sequenceDiagram
 
     C->>A: PDF (multipart)
     A->>A: read at most 20 MB + 1 byte (413 if bigger)<br/>check "%PDF-" header, open with PyMuPDF (400 if not a PDF)
-    A->>A: text per page → clean → chunks of 800 chars,<br/>100 overlap, never across a page
+    A->>A: text per page (ruled tables → one line per row,<br/>"Plan: Pro; Customers: 610") → clean → chunks of 800 chars,<br/>100 overlap, never across a page
     A->>E: all chunk texts (one batch)
     E-->>A: one 384-number vector per chunk
     Note over A,F: Slow work above, quick writes below

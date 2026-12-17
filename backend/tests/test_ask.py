@@ -49,6 +49,18 @@ def test_top_k_sets_how_many_passages_the_llm_sees(client, fake_llm):
     assert "[3]" not in prompt
 
 
+def test_a_cited_section_number_becomes_the_passage_number(client, fake_llm):
+    # What llama3.2:3b really answered in Week 7 (q41): it cited the handbook's section 4.3.
+    doc = upload(client, SAMPLES / "04_employee_handbook.pdf")
+    fake_llm.reply = "The nightly hotel limit in Kochi is Rs 4,000. [4.3]"
+
+    body = ask(client, "What is the nightly hotel limit in Kochi?", document_id=doc["id"]).json()
+
+    [citation] = body["citations"]
+    assert body["answer"] == f"The nightly hotel limit in Kochi is Rs 4,000. [{citation['number']}]"
+    assert "4.3 Hotels" in citation["text"] and "Rs 4,000" in citation["text"]
+
+
 def test_made_up_citations_are_dropped(client, fake_llm):
     upload(client, CLEAN)
     fake_llm.reply = "42 apiaries [1], see also [9]."

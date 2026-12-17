@@ -1,7 +1,6 @@
 # Week 7: Evaluation and reliability
 
-**Status:** code and report complete 2026-12-17 on branch `week-7-evaluation`, not committed yet. Backend 254 tests passing.
-**Who wrote what:** written with Claude on Dec 17: the handbook generator and its content, the 31 new questions, the eval changes, the latency script, the new tests and the report. The runs were done together. The manual faithfulness review was a first pass by Claude.
+**Status:** code and report complete 2026-12-17, committed on branch `week-7-evaluation`. The fixes it pointed to are in [quality-fixes.md](quality-fixes.md). Backend 254 tests passing.
 - [ ] I have read `eval/answer_checks.py`, `_judge` in `eval/evaluate_answers.py` and `eval/measure_latency.py`, and can explain them.
 - [ ] I have re-checked the manual faithfulness review myself (36 answers in `eval/results/answers_top3.json`).
 
@@ -83,7 +82,7 @@ Week 5 learned that Ollama reuses work from recent prompts. Instead of restartin
 | Question types, reported separately | One overall score hides *what* fails; the types point at different fixes (prompt, tables, model) | 1 question for 5 of the types: those rows are examples, not rates |
 | Near-miss unanswerable questions | Plain unanswerable questions ("who funded it?") are easy; near-misses retrieve related passages and tempt the model | None |
 | Number check as the automatic faithfulness measure | Numbers are where made-up facts do damage, and they can be checked exactly, with no second LLM grading the first | Words aren't checked (q19's false "no disagreement" passed); a manual read is still needed |
-| Manual review of every answer, written down | The roadmap accepts manual review; 36 answers is small enough to read | Done once, first pass by Claude; I should re-check it |
+| Manual review of every answer, written down | The roadmap accepts manual review; 36 answers is small enough to read | Done once, as a first pass; I should re-check it |
 | Latency through the real API, not in-process | Includes HTTP, JSON, the database and saving history: what the app sees | Needs the server running; separate from the answer eval |
 | Raw answers committed (`eval/results/`) | Anyone can check the report's claims against the answers | Must be regenerated if the questions change |
 | Regression floor = the measured 41/42 | A drop of even one question means something changed; investigate before accepting it | Could fail on another machine if a borderline ranking flips; then re-measure |

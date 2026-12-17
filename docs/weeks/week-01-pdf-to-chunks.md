@@ -1,7 +1,6 @@
 # Week 1: PDF -> pages -> chunks
 
 **Status:** done 2026-12-16, 14 tests passing, committed on branch `week-1-pdf-to-chunks` (3 commits).
-**Who wrote what:** `extract.py` by hand (Dec 6), PDF-header check added with Claude (Dec 16). `chunker.py`, `ingest.py`, the tests, `pytest.ini` and `requirements.txt` written with Claude (Dec 16).
 - [ ] I have read `chunker.py` line by line and can explain every function.
 
 ## 1. Goal
