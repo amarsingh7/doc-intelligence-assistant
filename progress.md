@@ -1,11 +1,12 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 7 complete (2026-12-17), not committed; Week 8 (polish + deployment) next. Weeks 1-6 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 6 in Dec 30-Jan 5.
+Current week: 8 complete (2026-12-17), not committed. All 8 roadmap weeks are built; Weeks 1-7 committed. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
 - Python version: 3.14.4 (via `py`). torch 2.15 + sentence-transformers 6.3 installed fine on it (2026-12-17), so no fallback needed. (If ever needed: `pip install uv` then `uv venv -p 3.12`.)
-- Docker Desktop 29.10 (WSL2), installed 2026-12-17. Postgres 17.12 + pgvector 1.0.0 via `docker compose up -d db`.
+- Docker Desktop 29.10 (WSL2), installed 2026-12-17. Postgres 17.12 + pgvector 1.0.0 via `docker compose up -d db`. Since Week 8 the API runs in Docker too: `docker compose up -d --build`.
+- Phone for testing: Xiaomi M2004J19PI, Android 11, connected to adb over Wi-Fi. Laptop's Wi-Fi IP was 192.168.1.8 (it can change).
 - LLM: Ollama 0.40.23 (installed 2026-12-17 with winget), model `llama3.2:3b` (2.0 GB). Free and local, my choice for a personal project. Laptop: i3-1315U, 16 GB RAM, no NVIDIA GPU, so it runs on the CPU.
 - Test PDFs chosen (synthetic, in `backend/samples/`, expected facts in `backend/samples/README.md`):
   1. `01_clean_paper.pdf`: 4 pages, single column, headings
@@ -52,12 +53,33 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 7: Evaluation and reliability ([notes](docs/weeks/week-07-evaluation.md), [report](docs/evaluation-report.md))
-- Status: done 2026-12-17 on branch `week-7-evaluation`, not committed. 50 questions (was 19) with types, a new generated 4-page handbook PDF, number-based faithfulness check, latency script for the API, 2 upload-failure tests and a retrieval regression test. To do: read answer_checks.py and _judge; re-check the manual faithfulness review.
+- Status: done 2026-12-17, committed on branch `week-7-evaluation`. 50 questions (was 19) with types, a new generated 4-page handbook PDF, number-based faithfulness check, latency script for the API, 2 upload-failure tests and a retrieval regression test. To do: read answer_checks.py and _judge; re-check the manual faithfulness review.
 - Measured: Recall@3 0.98 (document) / 0.93 (all documents); 33/42 answerable correct and cited; 8/8 unanswerable said not found; 0 answers with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s.
 - Found: the model cites the handbook's section numbers ([3.2]) instead of passage numbers; a prompt injection made it refuse (A/B test); a grader bug from chunk overlap (q33).
 - What confused me: ___
 
-### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
+### Week 8: Polish and deployment ([notes](docs/weeks/week-08-polish-and-deployment.md))
+- Status: done 2026-12-17 on branch `week-8-polish`, not committed.
+- Built:
+  - API Dockerfile: CPU-only PyTorch, model inside the image, non-root, healthcheck; `api` service in docker-compose.yml.
+  - Request logging with request ids and a JSON 500 (`app/logs.py`).
+  - `LOG_LEVEL`, settings logged at startup, Ollama check at startup.
+  - Root README, docs/architecture.md (Mermaid diagrams), docs/demo-script.md.
+- To do: read Dockerfile, docker-compose.yml, app/logs.py; record the demo video.
+- Measured:
+  - image: 2.67 GB (PyTorch 817 MB), first build 431 s, start to ready ~9 s;
+  - in Docker: /search p50 72 ms (native 20-26 ms), upload 0.3-0.7 s, Recall@3 41/42, /ask 26 s (Ollama-bound).
+- Debugged the slower search in Docker: not the network (~5 ms) and not the DB; it's CPU time around embedding. Tried PyTorch thread settings, no clear win, kept the defaults.
+- Checked in Docker:
+  - uploads survive a new container;
+  - delete leaves 0 rows and no file;
+  - with Ollama down, upload/search work and /ask returns 503;
+  - Flutter live test passes;
+  - the phone reaches the API over Wi-Fi.
+- Android: the APK builds (first build 419 s) and runs on my phone over Wi-Fi against the Docker backend. First install refused by MIUI until "Install via USB" was on. Uploaded one of my own PDFs from the phone and asked 3 questions: all cited, to the point, 11-26 s each.
+- What confused me: ___
+
+### Compressed plan (proposed 2026-12-16; finished early, all 8 weeks done by Dec 17)
 | Dates | Roadmap weeks | Focus |
 |---|---|---|
 | Dec 16-22 | 1 (finish) + 2 + 3 | Commit Week 1. FastAPI upload/list/delete, Postgres+pgvector in Docker, store chunks on upload (reuse chunker). |
@@ -72,7 +94,8 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Answer quality (Week 5, llama3.2:3b, 3 passages): 13/16 answerable correct and cited; 3/3 unanswerable said "not found"; 21/24 citations pointed at a passage holding the evidence
 - Number of eval questions: 50 (42 answerable, 8 unanswerable) on 3 text PDFs + 1 scanned (Week 7)
 - Week 7 (50 questions, llama3.2:3b, top 3): Recall@3 0.98 within a document, 0.93 across all; 33/42 answerable correct and cited; 8/8 unanswerable said not found; 31/36 answers fully supported by their citations on manual review, 0 with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s on a laptop CPU
-- Number of tests: backend 254 (Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
+- Week 8 (Docker on Windows, same laptop): API image 2.67 GB, container start to ready ~9 s; /search p50 72 ms, p95 111 ms in Docker vs 26 ms / 43 ms native the same day; Recall@3 through the container 41/42
+- Number of tests: backend 274 (Week 8: + 20 logging/Ollama-check tests; Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

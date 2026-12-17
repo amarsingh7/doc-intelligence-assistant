@@ -15,7 +15,7 @@ flutter run -d emulator-5554               # Android emulator: backend at http:/
 flutter run --dart-define=API_URL=http://192.168.1.20:8000   # a phone on the same Wi-Fi
 ```
 
-For a phone, start the backend with `--host 0.0.0.0` so it accepts connections from the network.
+For a phone, use the laptop's Wi-Fi IP (`ipconfig`). The backend in Docker already accepts connections from the network; uvicorn needs `--host 0.0.0.0`. On a Xiaomi phone, turn on "Install via USB" in Developer options, or the install is refused.
 
 ## Test
 
