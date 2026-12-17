@@ -19,8 +19,8 @@ Ingestion and answering are separate on purpose: a PDF is parsed and chunked onc
 
 | File | Job | Main function |
 |---|---|---|
-| [backend/extract.py](../../backend/extract.py) | PDF -> text of each page; skips and logs empty pages | [`extract_pages(pdf_path) -> list[PageText]`](../../backend/extract.py#L13) |
-| [backend/chunker.py](../../backend/chunker.py) | Page text -> overlapping chunks, each tagged with document, page and position | [`chunk_pages(pages, doc_id, chunk_size, overlap) -> list[Chunk]`](../../backend/chunker.py#L23), [`chunk_text(text, chunk_size, overlap) -> list[str]`](../../backend/chunker.py#L35) |
+| [backend/extract.py](../../backend/extract.py) | PDF -> text of each page; skips and logs empty pages | [`extract_pages(pdf_path) -> list[PageText]`](../../backend/extract.py#L15) |
+| [backend/chunker.py](../../backend/chunker.py) | Page text -> overlapping chunks, each tagged with document, page and position | [`chunk_pages(pages, doc_id, chunk_size, overlap) -> list[Chunk]`](../../backend/chunker.py#L46), [`chunk_text(text, chunk_size, overlap) -> list[str]`](../../backend/chunker.py#L58) |
 | [backend/ingest.py](../../backend/ingest.py) | Command line: runs both steps and writes `chunks.json` | [`ingest(pdf_path, chunk_size, overlap) -> dict`](../../backend/ingest.py#L17) |
 | [backend/tests/test_extract.py](../../backend/tests/test_extract.py) | 4 tests on the real sample PDFs | |
 | [backend/tests/test_chunker.py](../../backend/tests/test_chunker.py) | 10 tests (8 functions, one runs 3 cases) on chunking rules | |
@@ -69,15 +69,15 @@ chunks.json
 `chunk_pages` calls `chunk_text` once **per page**, so no chunk ever spans two pages. It numbers chunks across the whole document (`chunk_index` 0, 1, 2...).
 
 `chunk_text` works like a sliding window:
-1. **Flatten whitespace** ([line 45](../../backend/chunker.py#L45)): every run of spaces/newlines/tabs becomes one space. PDF line breaks come from layout, not meaning.
+1. **Flatten whitespace**: every run of spaces/newlines/tabs becomes one space. PDF line breaks come from layout, not meaning. (Week 3 turned this step into [`clean_text`](../../backend/chunker.py#L22), which also fixes ligatures, control characters and line-end hyphens.)
 2. **Take a window** of `chunk_size` characters from `start`.
-3. **Pull the end back to a clean boundary** ([`_find_end`](../../backend/chunker.py#L69)): the last sentence end (`. `, `! `, `? `) in the *second half* of the window. If there is none, the last space. If there is no space either (one giant "word"), cut hard.
-4. **Choose where the next chunk starts** ([`_find_next_start`](../../backend/chunker.py#L82)): go back `overlap` characters from the end. Move forward to the first sentence start in that zone, or else the first word start.
+3. **Pull the end back to a clean boundary** ([`_find_end`](../../backend/chunker.py#L91)): the last sentence end (`. `, `! `, `? `) in the *second half* of the window. If there is none, the last space. If there is no space either (one giant "word"), cut hard.
+4. **Choose where the next chunk starts** ([`_find_next_start`](../../backend/chunker.py#L104)): go back `overlap` characters from the end. Move forward to the first sentence start in that zone, or else the first word start.
 5. Repeat until the end of the text.
 
 Two guards keep the loop safe:
 - Searching only the second half of the window means a chunk is never tiny just because a sentence happened to end near its start.
-- `max(end - overlap, start + 1)` ([line 87](../../backend/chunker.py#L87)) means `start` always moves forward, so the loop always ends.
+- `max(end - overlap, start + 1)` ([line 109](../../backend/chunker.py#L109)) means `start` always moves forward, so the loop always ends.
 
 ### Step 3: CLI ([ingest.py](../../backend/ingest.py))
 `argparse` reads the PDF path, `--chunk-size` (default 800), `--overlap` (default 100) and `--out` (default `chunks.json`). A missing file, a non-PDF or bad sizes go through `parser.error()`: one-line message, exit code 2, no traceback. A scanned PDF still writes a file, with 0 chunks and a warning.

@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 3 (started 2026-12-17). Weeks 1-2 done and committed. Started 2026-11-18, so about 3 weeks behind plan: see compressed plan below.
+Current week: 3 code complete (2026-12-17), not committed; Week 4 next. Weeks 1-2 done and committed. Started 2026-11-18, so about 3 weeks behind plan: see compressed plan below.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -24,6 +24,12 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Bug found and fixed: first request after a DB restart was 503 after 5 s (pool retried dead connections with backoff); now 200 in 0.25 s. Good interview story, see notes.
 - What confused me: ___
 
+### Week 3: Ingestion into the database ([notes](docs/weeks/week-03-ingestion.md))
+- Status: code done 2026-12-17 on branch `week-3-ingestion`, not committed. Upload now extracts, cleans, chunks and stores chunks (`chunks` table, ON DELETE CASCADE); `GET /documents/{id}/chunks`; scanned PDFs stored as `no_text`. To do: read upload_document + clean_text, commit.
+- Measured: ingestion on upload 89 ms (clean paper, 12 chunks), 74 ms (two-column, 8 chunks), 18 ms (scanned, 0 chunks).
+- Eval set started: 19 questions in `backend/eval/questions.json`, evidence pages checked by a test.
+- What confused me: ___
+
 ### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
 | Dates | Roadmap weeks | Focus |
 |---|---|---|
@@ -36,8 +42,8 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Recall@K: ___
 - Precision@K: ___
 - Median latency: ___
-- Number of eval questions: ___
-- Number of tests: 26 (Week 1: 14, Week 2: 12 API)
+- Number of eval questions: 19 so far (target 30-50 by Week 7)
+- Number of tests: 53 (Week 3: 14 Week 1 + 4 cleaning, 15 API, 20 eval-set checks)
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

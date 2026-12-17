@@ -22,8 +22,8 @@ Week 3 connects this to Week 1: on upload, extract and chunk the PDF and store t
 | File | Job |
 |---|---|
 | [docker-compose.yml](../../docker-compose.yml) | PostgreSQL 17 + pgvector in Docker (`pgvector/pgvector:pg17`), user/password/db `rag`, data kept in a named volume |
-| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L18): startup/shutdown, routes, the 503 error handler, `/health` |
-| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L6): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
+| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L20): startup/shutdown, routes, the 503 error handler, `/health` |
+| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L9): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
 | [backend/app/db.py](../../backend/app/db.py) | [Connection pool](../../backend/app/db.py#L10), [schema setup](../../backend/app/db.py#L34), [`get_conn`](../../backend/app/db.py#L40) dependency |
 | [backend/app/schema.sql](../../backend/app/schema.sql) | Enables pgvector; creates the `documents` table |
 | [backend/app/documents.py](../../backend/app/documents.py) | The four `/documents` routes and the `DocumentOut` response model |
@@ -51,7 +51,7 @@ A document looks like this (real response):
 
 ## 3. How it works
 
-### Startup ([main.py lifespan](../../backend/app/main.py#L22))
+### Startup ([main.py lifespan](../../backend/app/main.py#L25))
 1. Create the upload folder if it's missing.
 2. Open the connection pool. If Postgres doesn't answer within 10 seconds, stop with: `Cannot connect to PostgreSQL. Is it running? (docker compose up -d db)`.
 3. Run `schema.sql`. Every statement uses `IF NOT EXISTS`, so running it on every startup is safe.
@@ -64,13 +64,13 @@ FastAPI reads the type hints on a route function and does the plumbing:
 - `conn: Connection = Depends(get_conn)`: borrows a connection from the pool for this request and returns it afterwards (dependency injection).
 - `response_model=DocumentOut`: the returned dict is checked and serialised by Pydantic, and documented in `/docs`.
 
-### Upload ([documents.py](../../backend/app/documents.py#L27))
+### Upload ([documents.py](../../backend/app/documents.py#L46))
 1. Read at most `MAX_UPLOAD_BYTES + 1` bytes. If we got more than the limit, return 413. Reading one extra byte is how we know the file is too big without reading all of it.
 2. `_count_pdf_pages`: must start with `%PDF-` and open in pymupdf with at least 1 page; otherwise 400.
 3. In one transaction: `INSERT ... RETURNING *` (Postgres generates the UUID and `created_at`), then write the bytes to `data/uploads/<id>.pdf`. If the file write fails, the transaction rolls back, so no row is left without a file.
 4. Return the row as JSON with status 201.
 
-### Delete ([documents.py](../../backend/app/documents.py#L62))
+### Delete ([documents.py](../../backend/app/documents.py#L114))
 1. `DELETE ... RETURNING id` in a transaction. If no row came back, 404.
 2. Then remove the file (`missing_ok=True`, so a file that's already gone isn't an error).
 
