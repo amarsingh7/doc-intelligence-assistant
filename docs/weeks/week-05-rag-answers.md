@@ -44,7 +44,7 @@ question -> embed -> top 3 chunks (pgvector) -> prompt: rules + [1] [2] [3] pass
 | [backend/app/main.py](../../backend/app/main.py) | `create_app(settings, embedder, llm)`: tests pass a fake LLM. The real one is created at [line 48](../../backend/app/main.py#L48) without contacting Ollama. |
 | [backend/app/config.py](../../backend/app/config.py), [.env.example](../../backend/.env.example) | `LLM_MODEL`, `OLLAMA_URL`, `LLM_TIMEOUT_SECONDS` |
 | [backend/eval/evaluate_answers.py](../../backend/eval/evaluate_answers.py) | **New.** Runs every question through retrieval + prompt + the real LLM and grades the answer |
-| [backend/eval/answer_checks.py](../../backend/eval/answer_checks.py) | **New.** [`mentions`](../../backend/eval/answer_checks.py#L5): "does the answer contain this number or term as a whole word?" |
+| [backend/eval/answer_checks.py](../../backend/eval/answer_checks.py) | **New.** [`mentions`](../../backend/eval/answer_checks.py#L14): "does the answer contain this number or term as a whole word?" |
 | [backend/eval/questions.json](../../backend/eval/questions.json) | Each question now lists `must_mention`: the key facts a correct answer contains, e.g. `["17", "29"]` |
 | [backend/tests/](../../backend/tests/) | New `test_rag.py`, `test_ask.py`, `test_llm.py`, and `FakeLLM` in `conftest.py`. 59 new tests, 124 in total. |
 

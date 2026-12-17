@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 6 code complete (2026-12-17), not committed; Week 7 (evaluation + reliability) next. Weeks 1-5 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 6 in Dec 30-Jan 5.
+Current week: 7 complete (2026-12-17), not committed; Week 8 (polish + deployment) next. Weeks 1-6 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 6 in Dec 30-Jan 5.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -46,9 +46,15 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 6: Flutter app ([notes](docs/weeks/week-06-flutter-app.md))
-- Status: code done 2026-12-17 on branch `week-6-flutter`, not committed. Flutter + Bloc app in `mobile/`: upload, document list, chat with citation chips that open the passage. Backend: chat history (`messages` table, `GET /documents/{id}/messages`) and CORS for the web app. To do: read api_client.dart, the two blocs, chat_page.dart; run on the Android emulator.
+- Status: done 2026-12-17, committed on branch `week-6-flutter`. Flutter + Bloc app in `mobile/`: upload, document list, chat with citation chips that open the passage. Backend: chat history (`messages` table, `GET /documents/{id}/messages`) and CORS for the web app. To do: read api_client.dart, the two blocs, chat_page.dart; run on the Android emulator.
 - Checked for real: the app's API client against the real backend + Ollama (answer 20.9 s, not found 17.1 s, history, delete); the web build in Chrome loads documents (CORS works). Android not run yet.
 - Bugs found re-reading the blocs: Retry during a pending answer lost the question; refresh during upload listed a document twice. Both fixed and tested.
+- What confused me: ___
+
+### Week 7: Evaluation and reliability ([notes](docs/weeks/week-07-evaluation.md), [report](docs/evaluation-report.md))
+- Status: done 2026-12-17 on branch `week-7-evaluation`, not committed. 50 questions (was 19) with types, a new generated 4-page handbook PDF, number-based faithfulness check, latency script for the API, 2 upload-failure tests and a retrieval regression test. To do: read answer_checks.py and _judge; re-check the manual faithfulness review.
+- Measured: Recall@3 0.98 (document) / 0.93 (all documents); 33/42 answerable correct and cited; 8/8 unanswerable said not found; 0 answers with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s.
+- Found: the model cites the handbook's section numbers ([3.2]) instead of passage numbers; a prompt injection made it refuse (A/B test); a grader bug from chunk overlap (q33).
 - What confused me: ___
 
 ### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
@@ -64,8 +70,9 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Precision@K: @1 0.75, @3 0.60, @5 0.48 (Week 4)
 - Median latency: search 40 ms (p95 45 ms) through the API; upload 0.5-0.7 s per sample PDF, mostly embedding (Week 4). Answer with local LLM on a laptop CPU: median 22.1 s (max 30.6 s) with 3 passages; ~60-80% of it is the model reading the prompt (Week 5)
 - Answer quality (Week 5, llama3.2:3b, 3 passages): 13/16 answerable correct and cited; 3/3 unanswerable said "not found"; 21/24 citations pointed at a passage holding the evidence
-- Number of eval questions: 19 so far (target 30-50 by Week 7)
-- Number of tests: backend 132 (Week 6: + 8 chat history/CORS; Week 5: + 59), Flutter app 47 + 1 live test against the real backend (Week 6). None need Ollama except the live test.
+- Number of eval questions: 50 (42 answerable, 8 unanswerable) on 3 text PDFs + 1 scanned (Week 7)
+- Week 7 (50 questions, llama3.2:3b, top 3): Recall@3 0.98 within a document, 0.93 across all; 33/42 answerable correct and cited; 8/8 unanswerable said not found; 31/36 answers fully supported by their citations on manual review, 0 with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s on a laptop CPU
+- Number of tests: backend 254 (Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

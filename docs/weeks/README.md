@@ -10,8 +10,8 @@ One file per roadmap week: what was built, how it works, what was measured, and 
 | 3 | Ingestion into the database | Done 2026-12-17, committed on branch `week-3-ingestion` | [week-03-ingestion.md](week-03-ingestion.md) |
 | 4 | Embeddings + vector search | Done 2026-12-17, committed on branch `week-4-embeddings` | [week-04-embeddings-and-search.md](week-04-embeddings-and-search.md) |
 | 5 | RAG + LLM answers with citations | Done 2026-12-17, committed on branch `week-5-rag` | [week-05-rag-answers.md](week-05-rag-answers.md) |
-| 6 | Flutter app + chat history | Code complete 2026-12-17 on `week-6-flutter`, not committed. Web checked against the real backend; Android not run yet. | [week-06-flutter-app.md](week-06-flutter-app.md) |
-| 7 | Evaluation + reliability | Not started | |
+| 6 | Flutter app + chat history | Done 2026-12-17, committed on branch `week-6-flutter`. Web checked against the real backend; Android not run yet. | [week-06-flutter-app.md](week-06-flutter-app.md) |
+| 7 | Evaluation + reliability | Code and report complete 2026-12-17 on `week-7-evaluation`, not committed | [week-07-evaluation.md](week-07-evaluation.md), report: [evaluation-report.md](../evaluation-report.md) |
 | 8 | Polish + deployment | Not started | |
 
 ## Sections in every week's file
