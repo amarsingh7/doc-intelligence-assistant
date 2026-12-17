@@ -1,0 +1,27 @@
+name: doc_assistant
+description: "Ask questions about your PDFs and get answers with page citations."
+publish_to: 'none' # a private app, never published to pub.dev
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.9
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  equatable: ^3.0.0 # value equality for states, events and models
+  file_picker: ^13.6.0 # choose a PDF on the phone, computer or browser
+  flutter_bloc: ^9.1.2 # state management (Bloc)
+  http: ^1.7.0 # calls to the FastAPI backend
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  bloc_test: ^10.0.1 # "given these events, expect these states" tests
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.5 # fake API in tests
+
+flutter:
+  uses-material-design: true
