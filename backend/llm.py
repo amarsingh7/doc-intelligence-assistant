@@ -79,3 +79,25 @@ class OllamaLLM:
             self.model, *self.last_stats.values(),
         )
         return data["response"].strip()
+
+    def check(self) -> str | None:
+        """Is Ollama reachable, and does it have the model? Returns the problem, or None.
+
+        Only for a warning at startup (a common Docker mistake is a wrong
+        OLLAMA_URL); /ask still reports problems itself when it runs.
+        """
+        try:
+            response = httpx.get(f"{self.base_url}/api/tags", timeout=3)  # lists local models
+        except httpx.TransportError:
+            return f"Cannot reach Ollama at {self.base_url}. Is it running?"
+        try:
+            models = response.json()["models"] if response.status_code == 200 else None
+        except (ValueError, KeyError, TypeError):
+            models = None
+        if models is None:  # e.g. OLLAMA_URL points at some other server
+            return f"{self.base_url} answered {response.status_code}, but not like Ollama does"
+        names = {m.get("name") for m in models}
+        # "llama3.2" means "llama3.2:latest" to Ollama.
+        if self.model not in names and f"{self.model}:latest" not in names:
+            return f"Ollama has no model {self.model!r}. Run: ollama pull {self.model}"
+        return None

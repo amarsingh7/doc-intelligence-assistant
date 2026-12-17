@@ -1,6 +1,8 @@
 from pathlib import Path
+from typing import Literal
 
-from pydantic import model_validator
+from psycopg.conninfo import conninfo_to_dict
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 import llm
@@ -30,9 +32,27 @@ class Settings(BaseSettings):
     # Web pages allowed to call the API from a browser (CORS). The Flutter web dev
     # server runs on a random localhost port. Mobile and desktop apps ignore CORS.
     cors_origin_regex: str = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
+    # DEBUG also logs every /health check (Docker sends one every 30 s).
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _upper_case(cls, value):
+        return value.upper() if isinstance(value, str) else value  # LOG_LEVEL=debug works too
 
     @model_validator(mode="after")
     def _chunk_sizes_are_valid(self) -> "Settings":
         # Fail at startup, not on the first upload.
         check_chunk_sizes(self.chunk_size, self.chunk_overlap)
         return self
+
+    def describe(self) -> str:
+        """One line for the startup log, to see which settings are in effect
+        (handy in Docker). Leaves out the database password."""
+        db = conninfo_to_dict(self.database_url)
+        return (
+            f"database {db.get('host')}:{db.get('port', 5432)}/{db.get('dbname')}, "
+            f"uploads {self.upload_dir}, chunks {self.chunk_size}/{self.chunk_overlap}, "
+            f"embeddings {self.embedding_model}, LLM {self.llm_model} at {self.ollama_url}, "
+            f"log level {self.log_level}"
+        )

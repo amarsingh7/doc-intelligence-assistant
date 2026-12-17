@@ -86,9 +86,10 @@ def test_embedding_failure_stores_nothing(client, monkeypatch):
 
     monkeypatch.setattr(client.app.state.embedder, "embed", crash)
 
-    # TestClient re-raises server errors; a real client would get a 500.
-    with pytest.raises(RuntimeError):
-        upload(client, CLEAN)
+    response = upload(client, CLEAN)
+    # The traceback goes to the log; the caller gets a short JSON error (app/logs.py).
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Internal server error."
     # Embedding runs before anything is written, so there's nothing to undo.
     assert _nothing_stored(client)
 
@@ -99,8 +100,7 @@ def test_disk_failure_rolls_back_the_rows(client, monkeypatch):
 
     monkeypatch.setattr(Path, "write_bytes", disk_full)
 
-    with pytest.raises(OSError):
-        upload(client, CLEAN)
+    assert upload(client, CLEAN).status_code == 500
     # The document and chunk INSERTs were in the same transaction as the file write.
     assert _nothing_stored(client)
 

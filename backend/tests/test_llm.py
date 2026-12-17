@@ -61,3 +61,43 @@ def test_ollama_not_running_is_llm_error():
     # Port 1 on this machine: nothing listens there, so the connection is refused.
     with pytest.raises(LLMError, match="Is it running?"):
         OllamaLLM(base_url="http://127.0.0.1:1", timeout=10).generate("Q?")
+
+
+# check(): the startup warning in app/main.py
+
+
+def tags_reply(monkeypatch, response):
+    monkeypatch.setattr(llm.httpx, "get", lambda url, timeout: response)
+
+
+def test_check_passes_when_the_model_is_there(monkeypatch):
+    tags_reply(monkeypatch, httpx.Response(200, json={"models": [{"name": "llama3.2:3b"}]}))
+
+    assert OllamaLLM("llama3.2:3b").check() is None
+
+
+def test_check_accepts_a_name_without_tag(monkeypatch):
+    tags_reply(monkeypatch, httpx.Response(200, json={"models": [{"name": "llama3.2:latest"}]}))
+
+    assert OllamaLLM("llama3.2").check() is None
+
+
+def test_check_reports_a_missing_model(monkeypatch):
+    tags_reply(monkeypatch, httpx.Response(200, json={"models": [{"name": "qwen3:4b"}]}))
+
+    assert "ollama pull llama3.2:3b" in OllamaLLM("llama3.2:3b").check()
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(200, text="<html>not ollama</html>"), httpx.Response(200, json={"ok": 1}),
+     httpx.Response(500, text="boom")],
+)
+def test_check_reports_a_server_that_is_not_ollama(monkeypatch, response):
+    tags_reply(monkeypatch, response)
+
+    assert "not like Ollama" in OllamaLLM().check()
+
+
+def test_check_reports_ollama_not_running():
+    assert "Is it running?" in OllamaLLM(base_url="http://127.0.0.1:1").check()
