@@ -1,6 +1,8 @@
+import time
 from pathlib import Path
 from uuid import uuid4
 
+import psycopg
 import pytest
 
 SAMPLES = Path(__file__).parent.parent / "samples"
@@ -77,6 +79,20 @@ def test_delete_removes_row_and_file(client):
     assert not stored_file(client, doc["id"]).exists()
     assert client.get(f"/documents/{doc['id']}").status_code == 404
     assert client.delete(f"/documents/{doc['id']}").status_code == 404
+
+
+def test_recovers_quickly_after_database_restart(client, test_database_url):
+    assert client.get("/documents").status_code == 200  # pool is warm
+    # What a restart does to the app: the server closes every connection the pool holds.
+    with psycopg.connect(test_database_url, autocommit=True) as admin:
+        admin.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND pid <> pg_backend_pid()"
+        )
+
+    start = time.monotonic()
+    assert client.get("/documents").status_code == 200
+    assert time.monotonic() - start < 1
 
 
 def test_database_down_gives_503(client):

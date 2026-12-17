@@ -9,13 +9,26 @@ SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
 def create_pool(database_url: str) -> ConnectionPool:
     """A pool keeps a few connections open, so requests don't pay to connect each time."""
-    return ConnectionPool(
+
+    def check(conn) -> None:
+        # Runs each time a request borrows a connection. After a database restart
+        # every pooled connection is dead, and the pool's default is to test them
+        # one by one with growing pauses (measured: >5 s, so the request got 503).
+        # One dead connection means the rest are dead too: replace them all now.
+        try:
+            ConnectionPool.check_connection(conn)
+        except Exception:
+            pool.drain()
+            raise
+
+    pool = ConnectionPool(
         database_url,
         kwargs={"row_factory": dict_row},  # rows come back as dicts: row["id"]
-        check=ConnectionPool.check_connection,  # replace connections that died (e.g. DB restarted)
+        check=check,
         timeout=5,  # seconds a request waits for a free connection before failing
         open=False,  # opened in app startup, so importing this module never touches the DB
     )
+    return pool
 
 
 def init_schema(pool: ConnectionPool) -> None:
