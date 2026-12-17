@@ -5,6 +5,8 @@ import logging
 
 logger= logging.getLogger(__name__)
 
+PDF_HEADER = b"%PDF-"  # every PDF file starts with these 5 bytes
+
 @dataclass
 class PageText:
     page_number: int
@@ -15,10 +17,10 @@ def extract_pages(pdf_path: Path) -> list[PageText]:
     if not pdf_path.exists():
         raise FileNotFoundError(f"File {pdf_path} does not exist.")
 
-    # Every PDF starts with "%PDF-". Without this check pymupdf happily opens
-    # .txt/.md/images too, and callers (the API later) would get odd results.
+    # Without this check pymupdf happily opens .txt/.md/images too,
+    # and callers would get odd results.
     with open(pdf_path, "rb") as f:
-        if f.read(5) != b"%PDF-":
+        if f.read(len(PDF_HEADER)) != PDF_HEADER:
             raise ValueError(f"File {pdf_path} is not a PDF.")
     try:
         doc = pymupdf.open(pdf_path)

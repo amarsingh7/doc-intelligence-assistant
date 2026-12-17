@@ -8,6 +8,7 @@ __pycache__/
 
 # Generated files
 chunks.json
+data/
 .pytest_cache/
 
 # Environment variables
