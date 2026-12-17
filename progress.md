@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 5 code complete (2026-12-17), not committed; Week 6 (Flutter) next. Weeks 1-4 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Weeks 4-5 in Dec 23-29.
+Current week: 6 code complete (2026-12-17), not committed; Week 7 (evaluation + reliability) next. Weeks 1-5 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 6 in Dec 30-Jan 5.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -39,10 +39,16 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 5: RAG answers with citations ([notes](docs/weeks/week-05-rag-answers.md))
-- Status: code done 2026-12-17 on branch `week-5-rag`, not committed. `POST /ask`: top 3 chunks -> prompt with numbered passages + pages -> local LLM (Ollama, llama3.2:3b) -> answer + citations, or the fixed "I could not find this in the document." LLM behind `generate(prompt) -> str` (`backend/llm.py`). Answer eval: `backend/eval/evaluate_answers.py`. To do: read llm.py, rag.py, app/ask.py, the eval script; commit.
+- Status: done 2026-12-17, committed on branch `week-5-rag`. `POST /ask`: top 3 chunks -> prompt with numbered passages + pages -> local LLM (Ollama, llama3.2:3b) -> answer + citations, or the fixed "I could not find this in the document." LLM behind `generate(prompt) -> str` (`backend/llm.py`). Answer eval: `backend/eval/evaluate_answers.py`. To do: read llm.py, rag.py, app/ask.py, the eval script.
 - Measured (19 questions, Ollama restarted before each run): 13/16 answerable correct and cited, 3/3 unanswerable said not found, no retrieval misses. 3 passages: median 22.1 s per answer vs 32.5 s with 5, same accuracy, so the default is 3.
 - Failures, all from the 3B model: table total (q15, said not found), the contradiction (q19, near-duplicate passages outvoted the table), 1 wrong citation.
 - Measuring mistake: Ollama's prompt cache made re-runs look 2x faster and once changed 3 answers. Restart Ollama before timing runs.
+- What confused me: ___
+
+### Week 6: Flutter app ([notes](docs/weeks/week-06-flutter-app.md))
+- Status: code done 2026-12-17 on branch `week-6-flutter`, not committed. Flutter + Bloc app in `mobile/`: upload, document list, chat with citation chips that open the passage. Backend: chat history (`messages` table, `GET /documents/{id}/messages`) and CORS for the web app. To do: read api_client.dart, the two blocs, chat_page.dart; run on the Android emulator.
+- Checked for real: the app's API client against the real backend + Ollama (answer 20.9 s, not found 17.1 s, history, delete); the web build in Chrome loads documents (CORS works). Android not run yet.
+- Bugs found re-reading the blocs: Retry during a pending answer lost the question; refresh during upload listed a document twice. Both fixed and tested.
 - What confused me: ___
 
 ### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
@@ -59,7 +65,7 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Median latency: search 40 ms (p95 45 ms) through the API; upload 0.5-0.7 s per sample PDF, mostly embedding (Week 4). Answer with local LLM on a laptop CPU: median 22.1 s (max 30.6 s) with 3 passages; ~60-80% of it is the model reading the prompt (Week 5)
 - Answer quality (Week 5, llama3.2:3b, 3 passages): 13/16 answerable correct and cited; 3/3 unanswerable said "not found"; 21/24 citations pointed at a passage holding the evidence
 - Number of eval questions: 19 so far (target 30-50 by Week 7)
-- Number of tests: 124 (Week 5: + 59, mostly prompt/citation, /ask and LLM client tests; Ollama not needed)
+- Number of tests: backend 132 (Week 6: + 8 chat history/CORS; Week 5: + 59), Flutter app 47 + 1 live test against the real backend (Week 6). None need Ollama except the live test.
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

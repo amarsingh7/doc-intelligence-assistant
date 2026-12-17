@@ -22,8 +22,8 @@ Week 3 connects this to Week 1: on upload, extract and chunk the PDF and store t
 | File | Job |
 |---|---|
 | [docker-compose.yml](../../docker-compose.yml) | PostgreSQL 17 + pgvector in Docker (`pgvector/pgvector:pg17`), user/password/db `rag`, data kept in a named volume |
-| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L21): startup/shutdown, routes, the 503 error handler, `/health` |
-| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L10): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
+| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L23): startup/shutdown, routes, the 503 error handler, `/health` |
+| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L11): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
 | [backend/app/db.py](../../backend/app/db.py) | [Connection pool](../../backend/app/db.py#L33), [schema setup](../../backend/app/db.py#L12), [`get_conn`](../../backend/app/db.py#L58) dependency |
 | [backend/app/schema.sql](../../backend/app/schema.sql) | Enables pgvector; creates the `documents` table |
 | [backend/app/documents.py](../../backend/app/documents.py) | The four `/documents` routes and the `DocumentOut` response model |
@@ -51,7 +51,7 @@ A document looks like this (real response):
 
 ## 3. How it works
 
-### Startup ([main.py lifespan](../../backend/app/main.py#L27))
+### Startup ([main.py lifespan](../../backend/app/main.py#L30))
 1. Create the upload folder if it's missing.
 2. Open the connection pool. If Postgres doesn't answer within 10 seconds, stop with: `Cannot connect to PostgreSQL. Is it running? (docker compose up -d db)`.
 3. Run `schema.sql`. Every statement uses `IF NOT EXISTS`, so running it on every startup is safe.

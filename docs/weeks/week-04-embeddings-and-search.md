@@ -58,7 +58,7 @@ Real response (text shortened):
 
 ## 3. How it works
 
-### Startup ([main.py](../../backend/app/main.py#L27))
+### Startup ([main.py](../../backend/app/main.py#L30))
 1. Load the embedding model: 2.7 s. The very first start also downloads it (~90 MB) from Hugging Face into a local cache.
 2. `init_database`: run `schema.sql`, then read the `embedding` column's size from Postgres's catalogue (`pg_attribute.atttypmod`). If the model's vector size differs, **refuse to start**: vectors of the wrong length can't be stored or compared.
 3. Open the connection pool. Each new connection runs `register_vector`, so numpy arrays go in and out as pgvector values.

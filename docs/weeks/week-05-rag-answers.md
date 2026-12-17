@@ -1,6 +1,6 @@
 # Week 5: RAG answers with citations (local LLM)
 
-**Status:** code complete 2026-12-17 on branch `week-5-rag`, 124 tests passing, not committed yet.
+**Status:** done 2026-12-17, committed on branch `week-5-rag`, 124 tests passing.
 **Who wrote what:** all Week 5 code was written with Claude (Dec 17), and the measurements were run together. I chose the LLM: a free local model with Ollama.
 - [ ] I have read `llm.py`, `rag.py`, `app/ask.py` and `eval/evaluate_answers.py`, and can explain them.
 
@@ -39,9 +39,9 @@ question -> embed -> top 3 chunks (pgvector) -> prompt: rules + [1] [2] [3] pass
 |---|---|
 | [backend/llm.py](../../backend/llm.py) | **New.** The [`LLM`](../../backend/llm.py#L25) interface (`generate(prompt) -> str`), [`OllamaLLM`](../../backend/llm.py#L29), and [`LLMError`](../../backend/llm.py#L21) for "not running / model missing / too slow" |
 | [backend/rag.py](../../backend/rag.py) | **New.** [`build_prompt`](../../backend/rag.py#L18), [`cited_numbers`](../../backend/rag.py#L46) (reads `[n]` from the answer), [`is_not_found`](../../backend/rag.py#L59), and the fixed [`NOT_FOUND`](../../backend/rag.py#L8) sentence. No web or database code: easy to test. |
-| [backend/app/ask.py](../../backend/app/ask.py) | **New.** [`POST /ask`](../../backend/app/ask.py#L48) |
+| [backend/app/ask.py](../../backend/app/ask.py) | **New.** [`POST /ask`](../../backend/app/ask.py#L60) |
 | [backend/app/search.py](../../backend/app/search.py) | The search query moved into [`find_chunks`](../../backend/app/search.py#L46), shared by `/search` and `/ask` |
-| [backend/app/main.py](../../backend/app/main.py) | `create_app(settings, embedder, llm)`: tests pass a fake LLM. The real one is created at [line 47](../../backend/app/main.py#L47) without contacting Ollama. |
+| [backend/app/main.py](../../backend/app/main.py) | `create_app(settings, embedder, llm)`: tests pass a fake LLM. The real one is created at [line 48](../../backend/app/main.py#L48) without contacting Ollama. |
 | [backend/app/config.py](../../backend/app/config.py), [.env.example](../../backend/.env.example) | `LLM_MODEL`, `OLLAMA_URL`, `LLM_TIMEOUT_SECONDS` |
 | [backend/eval/evaluate_answers.py](../../backend/eval/evaluate_answers.py) | **New.** Runs every question through retrieval + prompt + the real LLM and grades the answer |
 | [backend/eval/answer_checks.py](../../backend/eval/answer_checks.py) | **New.** [`mentions`](../../backend/eval/answer_checks.py#L5): "does the answer contain this number or term as a whole word?" |
@@ -75,7 +75,7 @@ Real responses through the running server (passage text and ids shortened):
 
 ## 3. How it works
 
-### One `/ask` request ([ask.py](../../backend/app/ask.py#L49))
+### One `/ask` request ([ask.py](../../backend/app/ask.py#L61))
 1. **Retrieve.** Borrow a database connection, run `find_chunks` (the Week 4 search) for the top 3 chunks, and **give the connection back**. If there are no chunks (nothing uploaded), answer "not found" without calling the LLM.
 2. **Build the prompt** (`build_prompt`): rules first, then the numbered passages with file and page, then the question last. Small models pay most attention to the start and end of a prompt, and a fixed start is what Ollama's prompt cache can reuse.
 3. **Generate.** `llm.generate(prompt)` POSTs to Ollama and waits (22 s median on this laptop). Failures become `LLMError`, then 503.
