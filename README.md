@@ -167,9 +167,24 @@ docker-compose.yml
 - **The small model sometimes cites the document's own section numbers** (`[3.2]`). The API maps them back to the passage holding that heading, but only when exactly one passage holds it; otherwise the citation is dropped.
 - **Only measured one question at a time.** Several people asking at once was not tested.
 
-## Running it on a server (not done)
+## How I'd scale it (not done)
 
-What would have to change: a real database password (and a new volume, since Postgres only reads it on first start); HTTPS and authentication in front of the API; `CORS_ORIGIN_REGEX` for the real web address; Ollama on a GPU machine or a hosted LLM; backups of the `pgdata` and `uploads` volumes.
+Today it runs for one person on one laptop: the phone reaches the backend over the home Wi-Fi, and there are no users. The steps below are in order of effort; each one is useful on its own.
+
+1. **Demo mode, so others can try it safely.** A setting that loads the sample PDFs at startup, turns off upload and delete (`403`), and limits questions per visitor per hour. No stranger's file is ever stored, so no accounts are needed.
+2. **A web app.** `flutter build web` with the public `API_URL`, on a free static host (GitHub Pages, Cloudflare Pages). `CORS_ORIGIN_REGEX` must allow that address. Visitors open a link; nothing to install.
+3. **A public HTTPS address for the backend.** Either Cloudflare Tunnel from the laptop (free, but live only while the laptop runs Docker and Ollama), or an always-on cloud server. The Android app is then built with the HTTPS address, and plain HTTP can be turned off in the app.
+4. **A private space per install, without accounts.** The app makes a random ID on first launch and sends it with every request. Each document stores its owner's ID, and every query filters by it, so a new install starts empty. This is **not authentication**: whoever has the ID is the owner, so it needs HTTPS. Clearing the app's data loses the documents. It also needs limits per ID and automatic deletion of old documents.
+5. **Real accounts** when documents must survive a reinstall or move between devices: a login, and the owner taken from the login instead of the app.
+6. **More people at once.** The LLM breaks first. One CPU answers one question at a time (about 20 s), so the fifth person in line waits about 2 minutes. Search is cheap (20 ms median). `/ask` already returns its database connection before generating, so slow answers don't block uploads. Options:
+   - a GPU server;
+   - a hosted LLM: only [llm.py](backend/llm.py) needs a new class. The trade-offs: the question and passages leave the machine, it costs money or has free-tier limits, and the evaluation must be rerun, because its numbers are for `llama3.2:3b`;
+   - a queue for questions, with the app showing the place in line.
+7. **Running it properly:**
+   - a real database password, and a new volume, since Postgres only reads it on first start;
+   - backups of the `pgdata` and `uploads` volumes;
+   - alerts on the request log;
+   - Play Store or App Store releases instead of sharing the APK.
 
 ## How it was built
 
