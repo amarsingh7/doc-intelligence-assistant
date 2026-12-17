@@ -1,10 +1,33 @@
 from pathlib import Path
 
+import psycopg
 from fastapi import Request
+from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
+
+
+def init_database(database_url: str, embedding_dimension: int) -> None:
+    """Create missing tables and columns, then check the embedding column fits the model.
+
+    Uses its own connection: pooled connections need the `vector` type, which
+    only exists once schema.sql has run. A bigger project would use migrations.
+    """
+    with psycopg.connect(database_url, autocommit=True, connect_timeout=5) as conn:
+        conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
+        # For a vector column, Postgres stores the dimension count as its "type modifier".
+        (column_dimension,) = conn.execute(
+            "SELECT atttypmod FROM pg_attribute"
+            " WHERE attrelid = 'chunks'::regclass AND attname = 'embedding'"
+        ).fetchone()
+    if column_dimension != embedding_dimension:
+        raise RuntimeError(
+            f"The embedding model makes {embedding_dimension}-number vectors, but "
+            f"chunks.embedding is vector({column_dimension}). Use a {column_dimension}-dimension "
+            "model, or change the column in schema.sql and re-ingest every document."
+        )
 
 
 def create_pool(database_url: str) -> ConnectionPool:
@@ -24,17 +47,12 @@ def create_pool(database_url: str) -> ConnectionPool:
     pool = ConnectionPool(
         database_url,
         kwargs={"row_factory": dict_row},  # rows come back as dicts: row["id"]
+        configure=register_vector,  # numpy arrays <-> pgvector `vector` values
         check=check,
         timeout=5,  # seconds a request waits for a free connection before failing
         open=False,  # opened in app startup, so importing this module never touches the DB
     )
     return pool
-
-
-def init_schema(pool: ConnectionPool) -> None:
-    """Create tables that don't exist yet. A bigger project would use migrations (e.g. Alembic)."""
-    with pool.connection() as conn:
-        conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
 
 
 def get_conn(request: Request):

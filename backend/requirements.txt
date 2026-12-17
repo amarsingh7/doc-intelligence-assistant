@@ -9,6 +9,11 @@ psycopg[binary]==3.3.10
 psycopg-pool==3.3.4
 pydantic-settings==2.16.4
 
+# Embeddings + vector search (Week 4)
+sentence-transformers==6.3.0
+torch==2.15.0
+pgvector==0.5.1
+
 # Tests
 pytest==9.2.0
 httpx2==2.18.1

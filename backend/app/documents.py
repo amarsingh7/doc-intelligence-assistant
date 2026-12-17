@@ -54,12 +54,15 @@ def upload_document(file: UploadFile, request: Request, conn: Connection = Depen
         raise HTTPException(413, f"File is larger than {settings.max_upload_bytes} bytes.")
     filename = file.filename or "upload.pdf"
 
-    # Slow work (parsing, chunking) happens before the transaction, so the
-    # transaction only holds quick writes. The id is made here so chunks can use it.
+    # Slow work (parsing, chunking, embedding) happens before the transaction, so
+    # the transaction only holds quick writes. The id is made here so chunks can use it.
     page_count, pages = _read_pdf(data, filename)
     document_id = uuid4()
     chunks = chunk_pages(pages, str(document_id), settings.chunk_size, settings.chunk_overlap)
     status = "ready" if chunks else "no_text"
+    embedding_started = time.perf_counter()
+    vectors = request.app.state.embedder.embed([c.text for c in chunks]) if chunks else []
+    embedding_ms = (time.perf_counter() - embedding_started) * 1000
 
     with conn.transaction():
         doc = conn.execute(
@@ -69,17 +72,18 @@ def upload_document(file: UploadFile, request: Request, conn: Connection = Depen
         ).fetchone()
         if chunks:
             conn.cursor().executemany(
-                "INSERT INTO chunks (document_id, chunk_index, page_number, text)"
-                " VALUES (%s, %s, %s, %s)",
-                [(document_id, c.chunk_index, c.page_number, c.text) for c in chunks],
+                "INSERT INTO chunks (document_id, chunk_index, page_number, text, embedding)"
+                " VALUES (%s, %s, %s, %s, %s)",
+                [(document_id, c.chunk_index, c.page_number, c.text, vector)
+                 for c, vector in zip(chunks, vectors)],
             )
         # Saved under the database id, never the user's file name: no clashes and
         # no "../../" path tricks. If the write fails, both INSERTs are rolled back.
         _pdf_path(settings, document_id).write_bytes(data)
 
     logger.info(
-        "Ingested %s: %d pages, %d with text, %d chunks, status %s, %.0f ms",
-        filename, page_count, len(pages), len(chunks), status,
+        "Ingested %s: %d pages, %d with text, %d chunks, status %s, embedding %.0f ms, total %.0f ms",
+        filename, page_count, len(pages), len(chunks), status, embedding_ms,
         (time.perf_counter() - started) * 1000,
     )
     return {**doc, "chunk_count": len(chunks)}

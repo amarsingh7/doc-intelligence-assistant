@@ -8,6 +8,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from app.config import Settings
 from app.main import create_app
+from embeddings import Embedder
 
 # API tests use their own database, so they never touch your dev data.
 TEST_DATABASE_URL = os.environ.get(
@@ -30,10 +31,16 @@ def test_database_url() -> str:
     return TEST_DATABASE_URL
 
 
+@pytest.fixture(scope="session")
+def embedder() -> Embedder:
+    """The real model, loaded once for the whole test run (a few seconds)."""
+    return Embedder()
+
+
 @pytest.fixture
-def client(test_database_url, tmp_path):
+def client(test_database_url, embedder, tmp_path):
     settings = Settings(database_url=test_database_url, upload_dir=tmp_path / "uploads")
-    app = create_app(settings)
+    app = create_app(settings, embedder=embedder)
     with TestClient(app) as client:  # `with` runs the app's startup and shutdown
         with app.state.pool.connection() as conn:
             conn.execute("TRUNCATE documents CASCADE")  # every test starts empty (CASCADE: chunks too)

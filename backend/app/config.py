@@ -4,6 +4,7 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from chunker import check_chunk_sizes
+from embeddings import DEFAULT_MODEL
 
 
 class Settings(BaseSettings):
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 20 * 1024 * 1024  # 20 MB
     chunk_size: int = 800  # characters; see docs/weeks/week-01 for why
     chunk_overlap: int = 100
+    embedding_model: str = DEFAULT_MODEL  # its vector size must match schema.sql
 
     @model_validator(mode="after")
     def _chunk_sizes_are_valid(self) -> "Settings":

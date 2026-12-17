@@ -22,3 +22,14 @@ CREATE TABLE IF NOT EXISTS chunks (
     -- Also creates the index used to fetch a document's chunks in order.
     UNIQUE (document_id, chunk_index)
 );
+
+-- Week 4: one embedding per chunk. 384 = the embedding model's vector size;
+-- the app checks this at startup (app/db.py). ADD COLUMN IF NOT EXISTS
+-- updates tables created before Week 4. Older chunks stay NULL (not searchable).
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS embedding vector(384);
+
+-- Approximate nearest-neighbour index for cosine distance (<=>). The planner
+-- decides per query: searches across all documents used it (EXPLAIN, Week 4);
+-- searches within one document scanned that document's rows and sorted them (exact).
+CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw
+    ON chunks USING hnsw (embedding vector_cosine_ops);
