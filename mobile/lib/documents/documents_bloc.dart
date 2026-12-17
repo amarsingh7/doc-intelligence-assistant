@@ -53,7 +53,7 @@ final class DocumentsState extends Equatable {
     this.status = LoadStatus.initial,
     this.documents = const [],
     this.error,
-    this.uploading = false,
+    this.uploadingFilename,
     this.notice,
     this.noticeCount = 0,
   });
@@ -61,23 +61,28 @@ final class DocumentsState extends Equatable {
   final LoadStatus status;
   final List<Document> documents; // newest first, like the backend returns them
   final String? error; // why the list couldn't be loaded (shown instead of the list)
-  final bool uploading;
+
+  /// The file being uploaded, shown with a progress bar; null when no upload is running.
+  final String? uploadingFilename;
+  bool get uploading => uploadingFilename != null;
 
   /// A one-off message for a snackbar ("Uploaded …", "Couldn't delete …").
   /// [noticeCount] goes up with every notice, so the same text twice still shows twice.
   final String? notice;
   final int noticeCount;
 
+  /// [uploadingFilename] is a function so it can be set back to null:
+  /// `copyWith(uploadingFilename: () => null)`.
   DocumentsState copyWith({
     LoadStatus? status,
     List<Document>? documents,
     String? error,
-    bool? uploading,
+    String? Function()? uploadingFilename,
   }) => DocumentsState(
     status: status ?? this.status,
     documents: documents ?? this.documents,
     error: error ?? this.error,
-    uploading: uploading ?? this.uploading,
+    uploadingFilename: uploadingFilename != null ? uploadingFilename() : this.uploadingFilename,
     notice: notice,
     noticeCount: noticeCount,
   );
@@ -86,13 +91,13 @@ final class DocumentsState extends Equatable {
     status: status,
     documents: documents,
     error: error,
-    uploading: uploading,
+    uploadingFilename: uploadingFilename,
     notice: message,
     noticeCount: noticeCount + 1,
   );
 
   @override
-  List<Object?> get props => [status, documents, error, uploading, notice, noticeCount];
+  List<Object?> get props => [status, documents, error, uploadingFilename, notice, noticeCount];
 }
 
 class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
@@ -120,7 +125,7 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
 
   Future<void> _onUploadRequested(DocumentUploadRequested event, Emitter<DocumentsState> emit) async {
     if (state.uploading) return; // one upload at a time
-    emit(state.copyWith(uploading: true));
+    emit(state.copyWith(uploadingFilename: () => event.filename));
     try {
       final doc = await _api.uploadDocument(event.filename, event.bytes);
       // If the list never loaded, it holds only this document: load the rest.
@@ -131,7 +136,7 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
               status: LoadStatus.success,
               // A refresh during the upload may already have listed it.
               documents: [doc, for (final d in state.documents) if (d.id != doc.id) d],
-              uploading: false,
+              uploadingFilename: () => null,
             )
             .withNotice(
               doc.hasText
@@ -140,7 +145,7 @@ class DocumentsBloc extends Bloc<DocumentsEvent, DocumentsState> {
             ),
       );
     } on ApiException catch (e) {
-      emit(state.copyWith(uploading: false).withNotice('Upload failed: ${e.message}'));
+      emit(state.copyWith(uploadingFilename: () => null).withNotice('Upload failed: ${e.message}'));
     }
   }
 

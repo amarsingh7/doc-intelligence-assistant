@@ -16,6 +16,10 @@ abstract interface class DocumentApi {
   Future<ChatMessage> ask(String documentId, String question);
 }
 
+/// The backend's default upload limit (MAX_UPLOAD_BYTES). The app checks it before
+/// reading a picked file, so a huge file isn't loaded into memory just to be refused.
+const maxUploadBytes = 20 * 1024 * 1024;
+
 /// A failed API call, with a message that can be shown to the user as is.
 class ApiException implements Exception {
   const ApiException(this.message);

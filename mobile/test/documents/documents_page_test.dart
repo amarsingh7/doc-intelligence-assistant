@@ -21,7 +21,7 @@ void main() {
 
     await pumpApp(tester);
 
-    expect(find.textContaining('No documents yet.'), findsOneWidget);
+    expect(find.textContaining('No documents yet'), findsOneWidget);
     expect(find.text('Upload PDF'), findsOneWidget);
   });
 
@@ -38,6 +38,37 @@ void main() {
     expect(find.text('handbook.pdf'), findsOneWidget);
     expect(find.textContaining('3 pages · 12 passages · '), findsOneWidget);
     expect(find.text('No text found (scanned?) · 1 page'), findsOneWidget);
+  });
+
+  testWidgets('shows the app name, and how many documents there are', (tester) async {
+    when(() => api.listDocuments()).thenAnswer(
+      (_) async => [document(), document(id: 'doc-2', filename: 'report.pdf')],
+    );
+
+    await pumpApp(tester);
+
+    expect(find.text('Doc Assistant'), findsOneWidget);
+    expect(find.text('Documents'), findsOneWidget);
+    expect(find.bySemanticsLabel('2 documents'), findsOneWidget); // the count next to it
+  });
+
+  testWidgets('a long list scrolls, and its last document clears the upload button', (tester) async {
+    when(() => api.listDocuments()).thenAnswer(
+      (_) async => [for (var i = 1; i <= 25; i++) document(id: 'doc-$i', filename: 'file $i.pdf')],
+    );
+
+    await pumpApp(tester);
+    expect(find.text('file 25.pdf'), findsNothing); // cards are built only when scrolled to
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000)); // to the end
+    await tester.pumpAndSettle();
+
+    expect(find.text('Doc Assistant'), findsOneWidget); // the app bar stays at the top
+    final lastCard = find.ancestor(of: find.text('file 25.pdf'), matching: find.byType(Card));
+    expect(
+      tester.getRect(lastCard).bottom,
+      lessThan(tester.getRect(find.byType(FloatingActionButton)).top),
+    );
   });
 
   testWidgets('when the server is down, says so and can retry', (tester) async {
@@ -70,7 +101,7 @@ void main() {
 
     verify(() => api.deleteDocument('doc-1')).called(1);
     expect(find.text('Deleted handbook.pdf.'), findsOneWidget); // the snackbar
-    expect(find.textContaining('No documents yet.'), findsOneWidget);
+    expect(find.textContaining('No documents yet'), findsOneWidget);
   });
 
   testWidgets('cancelling the delete keeps the document', (tester) async {
@@ -100,6 +131,34 @@ void main() {
     expect(tester.getRect(find.byTooltip('Delete')).right, lessThanOrEqualTo(360));
   });
 
+  testWidgets('large system text still fits a small phone screen', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    when(() => api.listDocuments()).thenAnswer(
+      (_) async => [
+        document(filename: 'a long file name for a quarterly report.pdf'),
+        document(id: 'scan', filename: 'scan.pdf', status: 'no_text', pageCount: 1, chunkCount: 0),
+      ],
+    );
+
+    await pumpApp(tester); // an overflow would fail the test here
+
+    expect(find.text('scan.pdf'), findsOneWidget);
+  });
+
+  testWidgets('the dark theme shows the same list', (tester) async {
+    when(() => api.listDocuments()).thenAnswer((_) async => [document()]);
+
+    await tester.pumpWidget(DocAssistantApp(api: api, themeMode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+
+    expect(Theme.of(tester.element(find.text('handbook.pdf'))).brightness, Brightness.dark);
+    expect(find.textContaining('3 pages · 12 passages · '), findsOneWidget);
+  });
+
   testWidgets('tapping a document opens its chat', (tester) async {
     when(() => api.listDocuments()).thenAnswer((_) async => [document()]);
     when(() => api.listMessages('doc-1')).thenAnswer((_) async => []);
@@ -108,7 +167,7 @@ void main() {
     await tester.tap(find.text('handbook.pdf'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Ask a question about this document.'), findsOneWidget);
+    expect(find.text('Ask a question about this document'), findsOneWidget);
     expect(find.widgetWithText(AppBar, 'handbook.pdf'), findsOneWidget);
   });
 }

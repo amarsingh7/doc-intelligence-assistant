@@ -100,7 +100,7 @@ python eval/measure_latency.py --ask 5         # timings through the running API
 
 cd ../mobile
 flutter analyze
-flutter test                                   # 47 tests, no backend needed
+flutter test                                   # 60 tests, no backend needed
 ```
 
 ## API

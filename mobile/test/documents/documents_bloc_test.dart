@@ -66,7 +66,7 @@ void main() {
       seed: () => DocumentsState(status: LoadStatus.success, documents: [old]),
       act: (bloc) => bloc.add(DocumentUploadRequested('new.pdf', pdf)),
       expect: () => [
-        DocumentsState(status: LoadStatus.success, documents: [old], uploading: true),
+        DocumentsState(status: LoadStatus.success, documents: [old], uploadingFilename: 'new.pdf'),
         DocumentsState(
           status: LoadStatus.success,
           documents: [fresh, old],
@@ -121,7 +121,7 @@ void main() {
     blocTest<DocumentsBloc, DocumentsState>(
       'ignores a second upload while one is running',
       build: () => DocumentsBloc(api),
-      seed: () => const DocumentsState(status: LoadStatus.success, uploading: true),
+      seed: () => const DocumentsState(status: LoadStatus.success, uploadingFilename: 'other.pdf'),
       act: (bloc) => bloc.add(DocumentUploadRequested('new.pdf', pdf)),
       expect: () => <DocumentsState>[],
       verify: (_) => verifyNever(() => api.uploadDocument(any(), any())),
@@ -136,7 +136,7 @@ void main() {
       seed: () => DocumentsState(status: LoadStatus.success, documents: [old]),
       act: (bloc) => bloc.add(DocumentUploadRequested('big.pdf', pdf)),
       expect: () => [
-        DocumentsState(status: LoadStatus.success, documents: [old], uploading: true),
+        DocumentsState(status: LoadStatus.success, documents: [old], uploadingFilename: 'big.pdf'),
         DocumentsState(
           status: LoadStatus.success,
           documents: [old],

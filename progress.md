@@ -94,6 +94,17 @@ Short status here. Full notes per week (what was built, how it works, measuremen
   - a near-duplicate filter: q19's contradicting passage was already in the top 3, so the Week 7 diagnosis was wrong.
 - Learned: a rerun with the model unloaded gives identical answers, but one added prompt sentence flipped 2 unrelated answers. Only count gains the change explains.
 
+### After Week 8: App UI polish ([mobile/README.md](mobile/README.md#look-and-feel))
+- Status: done 2026-12-17, committed on `master`.
+- Built:
+  - one theme (`lib/theme.dart`), light and dark;
+  - redesigned documents and chat screens: app bar with the app's name, "Documents" heading with a count, upload card with progress, chat bubbles, highlighted `[1]` markers, source chips, copy button, "reading" dots with a seconds counter;
+  - the file size is checked before uploading (20 MB);
+  - no DEBUG banner.
+- Fixed on the phone: the details sheet's last row was hidden under MIUI's black navigation bar. The app draws behind that bar, and the sheet didn't leave room for it. Both sheets now add the bar's height.
+- Checked: 60 Flutter tests (+13), including large system text on a small screen, dark theme, copy, the seconds counter, a 25-document list that scrolls clear of the upload button, and the sheet above a 48-pixel navigation bar (this test fails without the fix). Screens were rendered to PNG in light and dark mode and reviewed. Release build installed on the phone.
+- To do: read `chat_entry_view.dart` (keys, AnimatedSwitcher, AnimatedSize); record the demo with a release build.
+
 ### Compressed plan (proposed 2026-12-16; finished early, all 8 weeks done by Dec 17)
 | Dates | Roadmap weeks | Focus |
 |---|---|---|
@@ -111,7 +122,7 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - Week 7 (50 questions, llama3.2:3b, top 3): Recall@3 0.98 within a document, 0.93 across all; 33/42 answerable correct and cited; 8/8 unanswerable said not found; 31/36 answers fully supported by their citations on manual review, 0 with facts not in the documents; /search p50 20 ms, p95 27 ms; /ask p50 19 s on a laptop CPU
 - Week 8 (Docker on Windows, same laptop): API image 2.67 GB, container start to ready ~9 s; /search p50 72 ms, p95 111 ms in Docker vs 26 ms / 43 ms native the same day; Recall@3 through the container 41/42
 - After Week 8, quality fixes (same 50 questions, llama3.2:3b, top 3): 36/42 answerable correct and cited (was 33), tables 4/5 (was 2/5), 8/8 unanswerable said not found, number check 36/37; Recall@3 1.00 (42/42) within a document, 0.95 across all, MRR 0.90; upload extraction +1.2 s per page with a ruled table
-- Number of tests: backend 287 (quality fixes: + 13; Week 8: + 20 logging/Ollama-check tests; Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 47 + 1 live test. None need Ollama except the live test.
+- Number of tests: backend 287 (quality fixes: + 13; Week 8: + 20 logging/Ollama-check tests; Week 7: + 119 eval-set checks, + 3 failure/regression tests; Week 6: + 8; Week 5: + 59), Flutter app 60 + 1 live test (UI polish: + 13). None need Ollama except the live test.
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___

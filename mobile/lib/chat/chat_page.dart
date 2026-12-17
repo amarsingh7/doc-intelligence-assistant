@@ -5,7 +5,10 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../documents/documents_bloc.dart' show LoadStatus;
 import '../format.dart';
+import '../widgets.dart';
 import 'chat_bloc.dart';
+import 'chat_entry_view.dart';
+import 'sheets.dart';
 
 /// Ask questions about one document. Earlier questions and answers load from the backend.
 class ChatPage extends StatelessWidget {
@@ -33,10 +36,12 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   final _question = TextEditingController();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
     _question.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -44,101 +49,100 @@ class _ChatViewState extends State<ChatView> {
     if (_question.text.trim().isEmpty) return;
     context.read<ChatBloc>().add(QuestionAsked(_question.text));
     _question.clear();
+    // The list is reversed: offset 0 is the bottom, where the new question appears.
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final document = widget.document;
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(document.filename, maxLines: 1, overflow: TextOverflow.ellipsis),
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(document.filename, style: text.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              document.hasText
+                  ? '${plural(document.pageCount, 'page')} · ${plural(document.chunkCount, 'passage')}'
+                  : 'No text found',
+              style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              maxLines: 1,
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(Icons.info_outline_rounded),
             tooltip: 'Document details',
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (_) => _DocumentDetails(document),
-            ),
+            onPressed: () => showDocumentDetails(context, document),
           ),
         ],
       ),
       body: Column(
         children: [
-          if (!document.hasText)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.errorContainer,
-              padding: const EdgeInsets.all(12),
-              child: const Text(
-                'No text could be extracted from this PDF (it may be a scanned image), '
-                'so questions about it can\'t be answered.',
-              ),
-            ),
           Expanded(
             child: BlocBuilder<ChatBloc, ChatState>(
               builder: (context, state) => switch (state.historyStatus) {
                 LoadStatus.initial || LoadStatus.loading => const Center(child: CircularProgressIndicator()),
-                LoadStatus.failure when state.entries.isEmpty => _CenteredMessage(
-                  'Couldn\'t load earlier questions: ${state.historyError}',
-                  action: TextButton(
+                LoadStatus.failure when state.entries.isEmpty => StatusMessage(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Couldn't load earlier questions",
+                  message: state.historyError,
+                  error: true,
+                  action: FilledButton.tonalIcon(
                     onPressed: () => context.read<ChatBloc>().add(const ChatStarted()),
-                    child: const Text('Retry'),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry'),
                   ),
                 ),
-                _ when state.entries.isEmpty => const _CenteredMessage(
-                  'Ask a question about this document.\n'
-                  'Answers come only from the document and show the pages they are based on.',
+                _ when state.entries.isEmpty && !document.hasText => const StatusMessage(
+                  icon: Icons.image_not_supported_outlined,
+                  title: 'Nothing to search in this PDF',
+                  message: 'No text could be extracted from it (it may be a scanned image), '
+                      'so questions about it can\'t be answered.',
+                  error: true,
+                ),
+                _ when state.entries.isEmpty => const StatusMessage(
+                  icon: Icons.forum_outlined,
+                  title: 'Ask a question about this document',
+                  message: 'Answers come only from this PDF, and show the pages they are based on.',
                 ),
                 _ => ListView.builder(
+                  controller: _scroll,
                   // Reversed, so the newest entry sits at the bottom and stays in view.
                   reverse: true,
-                  padding: const EdgeInsets.all(12),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   itemCount: state.entries.length,
                   itemBuilder: (context, i) {
-                    final index = state.entries.length - 1 - i;
-                    return _EntryView(entry: state.entries[index], index: index);
+                    final index = state.entries.length - 1 - i; // oldest first in the state
+                    // Keyed by its place in the conversation, so an entry keeps its
+                    // animations when a new question pushes it up the list.
+                    return ChatEntryView(key: ValueKey(index), entry: state.entries[index], index: index);
+                  },
+                  findChildIndexCallback: (key) {
+                    final index = (key as ValueKey<int>).value;
+                    final count = state.entries.length;
+                    return index < count ? count - 1 - index : null;
                   },
                 ),
               },
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
-              child: BlocSelector<ChatBloc, ChatState, bool>(
-                selector: (state) => state.asking,
-                builder: (context, asking) {
-                  final enabled = document.hasText && !asking;
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _question,
-                          enabled: enabled,
-                          minLines: 1,
-                          maxLines: 4,
-                          maxLength: 1000, // the backend's limit
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          decoration: InputDecoration(
-                            hintText: asking ? 'Waiting for the answer…' : 'Ask a question',
-                            border: const OutlineInputBorder(),
-                            counterText: '',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton.filled(
-                        icon: const Icon(Icons.send),
-                        tooltip: 'Ask',
-                        onPressed: enabled ? _send : null,
-                      ),
-                    ],
-                  );
-                },
-              ),
+          BlocSelector<ChatBloc, ChatState, bool>(
+            selector: (state) => state.asking,
+            builder: (context, asking) => _InputBar(
+              controller: _question,
+              hasText: document.hasText,
+              asking: asking,
+              onSend: _send,
             ),
           ),
         ],
@@ -147,211 +151,60 @@ class _ChatViewState extends State<ChatView> {
   }
 }
 
-/// A question bubble on the right, and below it the answer, a "thinking" card, or an error.
-class _EntryView extends StatelessWidget {
-  const _EntryView({required this.entry, required this.index});
+class _InputBar extends StatelessWidget {
+  const _InputBar({required this.controller, required this.hasText, required this.asking, required this.onSend});
 
-  final ChatEntry entry;
-  final int index;
+  final TextEditingController controller;
+  final bool hasText; // false for a scanned PDF: nothing to ask about
+  final bool asking; // an answer is on its way: one question at a time
+  final VoidCallback onSend;
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final message = entry.message;
-    final asking = context.select((ChatBloc bloc) => bloc.state.asking);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: _Bubble(color: colors.primaryContainer, child: Text(entry.question)),
-          ),
-          const SizedBox(height: 8),
-          if (entry.isPending)
-            const _Bubble(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  SizedBox(width: 12),
-                  Flexible(child: Text('Reading the document… answers take about 20–30 seconds.')),
-                ],
-              ),
-            )
-          else if (entry.error != null)
-            _Bubble(
-              color: colors.errorContainer,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(entry.error!),
-                  TextButton(
-                    // One question at a time: wait for the pending answer first.
-                    onPressed: asking ? null : () => context.read<ChatBloc>().add(QuestionRetried(index)),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            )
-          else if (message!.found)
-            _Bubble(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SelectableText(message.answer),
-                  if (message.citations.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [for (final c in message.citations) _CitationChip(c)],
-                    ),
-                  ],
-                ],
-              ),
-            )
-          else
-            _Bubble(
-              color: colors.surfaceContainerHighest,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.search_off, size: 20, color: colors.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text(message.answer)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "[1] Page 3": opens the cited passage, so the reader can check the answer.
-class _CitationChip extends StatelessWidget {
-  const _CitationChip(this.citation);
-
-  final Citation citation;
+  static const _maxLength = 1000; // the backend's limit
 
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: const Icon(Icons.description_outlined, size: 18),
-      label: Text('[${citation.number}] Page ${citation.pageNumber}'),
-      tooltip: 'Show the passage',
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.5,
-          builder: (context, scrollController) => ListView(
-            controller: scrollController,
-            padding: const EdgeInsets.all(20),
-            children: [
-              Text(
-                'Passage [${citation.number}] · page ${citation.pageNumber}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(citation.filename, style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 12),
-              SelectableText(citation.text),
-              const SizedBox(height: 12),
-              Text(
-                'Similarity to the question: ${citation.score.toStringAsFixed(2)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.child, this.color});
-
-  final Widget child;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: Card(
-          margin: EdgeInsets.zero,
-          color: color,
-          child: Padding(padding: const EdgeInsets.all(12), child: child),
-        ),
-      ),
-    );
-  }
-}
-
-class _CenteredMessage extends StatelessWidget {
-  const _CenteredMessage(this.message, {this.action});
-
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, textAlign: TextAlign.center),
-            ?action,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DocumentDetails extends StatelessWidget {
-  const _DocumentDetails(this.document);
-
-  final Document document;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = {
-      'File': document.filename,
-      'Pages': '${document.pageCount}',
-      'Searchable passages': '${document.chunkCount}',
-      'Size': '${(document.sizeBytes / 1024).toStringAsFixed(0)} KB',
-      'Status': document.hasText ? 'Ready' : 'No text found (scanned?)',
-      'Uploaded': formatDate(document.createdAt),
-    };
+    final enabled = hasText && !asking;
     return SafeArea(
+      top: false,
       child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text('Document details', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            for (final MapEntry(:key, :value) in rows.entries)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 160, child: Text(key, style: Theme.of(context).textTheme.bodySmall)),
-                    Expanded(child: Text(value)),
-                  ],
+            Expanded(
+              child: TextField(
+                controller: controller,
+                enabled: enabled,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: _maxLength,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                // Show the count only near the limit.
+                buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                    currentLength > _maxLength - 100 ? Text('$currentLength / $_maxLength') : null,
+                decoration: InputDecoration(
+                  hintText: !hasText
+                      ? 'This PDF has no text to search'
+                      : asking
+                      ? 'Waiting for the answer…'
+                      : 'Ask about this document',
                 ),
               ),
+            ),
+            const SizedBox(width: 8),
+            // Enabled only when there's something to send.
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) => IconButton.filled(
+                icon: const Icon(Icons.arrow_upward_rounded),
+                tooltip: 'Ask',
+                iconSize: 24,
+                style: IconButton.styleFrom(minimumSize: const Size.square(52)),
+                onPressed: enabled && value.text.trim().isNotEmpty ? onSend : null,
+              ),
+            ),
           ],
         ),
       ),
