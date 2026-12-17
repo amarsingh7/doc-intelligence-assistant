@@ -7,8 +7,8 @@ One file per roadmap week: what was built, how it works, what was measured, and 
 |---|---|---|---|
 | 1 | PDF -> pages -> chunks | Done 2026-12-16, committed on branch `week-1-pdf-to-chunks` | [week-01-pdf-to-chunks.md](week-01-pdf-to-chunks.md) |
 | 2 | FastAPI + PostgreSQL + Docker | Done 2026-12-17, committed on branch `week-2-api`, verified in Docker | [week-02-api-and-database.md](week-02-api-and-database.md) |
-| 3 | Ingestion into the database | Code complete 2026-12-17 on `week-3-ingestion`, not committed | [week-03-ingestion.md](week-03-ingestion.md) |
-| 4 | Embeddings + vector search | Not started | |
+| 3 | Ingestion into the database | Done 2026-12-17, committed on branch `week-3-ingestion` | [week-03-ingestion.md](week-03-ingestion.md) |
+| 4 | Embeddings + vector search | Code complete 2026-12-17 on `week-4-embeddings`, not committed | [week-04-embeddings-and-search.md](week-04-embeddings-and-search.md) |
 | 5 | RAG + LLM answers with citations | Not started | |
 | 6 | Flutter app | Not started | |
 | 7 | Evaluation + reliability | Not started | |

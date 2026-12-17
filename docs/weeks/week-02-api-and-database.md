@@ -22,9 +22,9 @@ Week 3 connects this to Week 1: on upload, extract and chunk the PDF and store t
 | File | Job |
 |---|---|
 | [docker-compose.yml](../../docker-compose.yml) | PostgreSQL 17 + pgvector in Docker (`pgvector/pgvector:pg17`), user/password/db `rag`, data kept in a named volume |
-| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L20): startup/shutdown, routes, the 503 error handler, `/health` |
-| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L9): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
-| [backend/app/db.py](../../backend/app/db.py) | [Connection pool](../../backend/app/db.py#L10), [schema setup](../../backend/app/db.py#L34), [`get_conn`](../../backend/app/db.py#L40) dependency |
+| [backend/app/main.py](../../backend/app/main.py) | [`create_app(settings)`](../../backend/app/main.py#L21): startup/shutdown, routes, the 503 error handler, `/health` |
+| [backend/app/config.py](../../backend/app/config.py) | [`Settings`](../../backend/app/config.py#L10): `DATABASE_URL`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` from environment variables or `backend/.env` |
+| [backend/app/db.py](../../backend/app/db.py) | [Connection pool](../../backend/app/db.py#L33), [schema setup](../../backend/app/db.py#L12), [`get_conn`](../../backend/app/db.py#L58) dependency |
 | [backend/app/schema.sql](../../backend/app/schema.sql) | Enables pgvector; creates the `documents` table |
 | [backend/app/documents.py](../../backend/app/documents.py) | The four `/documents` routes and the `DocumentOut` response model |
 | [backend/tests/conftest.py](../../backend/tests/conftest.py) | Creates a separate `rag_test` database; gives each test a fresh app and an empty table; skips API tests if Postgres is down |
@@ -51,7 +51,7 @@ A document looks like this (real response):
 
 ## 3. How it works
 
-### Startup ([main.py lifespan](../../backend/app/main.py#L25))
+### Startup ([main.py lifespan](../../backend/app/main.py#L27))
 1. Create the upload folder if it's missing.
 2. Open the connection pool. If Postgres doesn't answer within 10 seconds, stop with: `Cannot connect to PostgreSQL. Is it running? (docker compose up -d db)`.
 3. Run `schema.sql`. Every statement uses `IF NOT EXISTS`, so running it on every startup is safe.
@@ -70,7 +70,7 @@ FastAPI reads the type hints on a route function and does the plumbing:
 3. In one transaction: `INSERT ... RETURNING *` (Postgres generates the UUID and `created_at`), then write the bytes to `data/uploads/<id>.pdf`. If the file write fails, the transaction rolls back, so no row is left without a file.
 4. Return the row as JSON with status 201.
 
-### Delete ([documents.py](../../backend/app/documents.py#L114))
+### Delete ([documents.py](../../backend/app/documents.py#L118))
 1. `DELETE ... RETURNING id` in a transaction. If no row came back, 404.
 2. Then remove the file (`missing_ok=True`, so a file that's already gone isn't an error).
 
@@ -139,7 +139,7 @@ Commands used in this project (run from the repo root):
 1. **Symptom:** after `docker compose restart db`, the API's first request waited 5 s and returned 503. The requests after it worked.
 2. **Ruled out:** a dead connection fails instantly (0.00 s), and a brand-new connection succeeds in 0.02 s. So the database was ready; the delay was inside the app.
 3. **Cause** (pool debug log, then the psycopg_pool source, `pool.py` lines 223-252): all 4 pooled connections die in a restart. The pool tests a borrowed connection, finds it dead, then **waits with growing pauses (~1 s, ~2 s...) before trying the next one**. Four dead connections take longer than the 5 s timeout, so the request fails, even though fresh connections were ready after 1.9 s.
-4. **Fix** ([db.py](../../backend/app/db.py#L10)): on the first failed check, call `pool.drain()` to replace every connection at once.
+4. **Fix** ([db.py](../../backend/app/db.py#L33)): on the first failed check, call `pool.drain()` to replace every connection at once.
 5. **Proof:** a regression test simulates the restart with `pg_terminate_backend`. It failed before the fix (503 after 5.4 s) and passes after (about 0.1 s, 5 runs out of 5). With a real Docker restart, the first request now returns 200 in 0.25 s.
 
 ## 6. Failure cases

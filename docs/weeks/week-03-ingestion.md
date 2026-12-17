@@ -22,7 +22,7 @@ Also started this week: the **evaluation question set** (19 questions) that Week
 | File | Change |
 |---|---|
 | [backend/app/schema.sql](../../backend/app/schema.sql) | New `chunks` table, linked to `documents` with `ON DELETE CASCADE` |
-| [backend/app/documents.py](../../backend/app/documents.py) | [`upload_document`](../../backend/app/documents.py#L46) now ingests. `status` is `ready` or `no_text`. Every document response has `chunk_count`. New [`GET /documents/{id}/chunks`](../../backend/app/documents.py#L103). |
+| [backend/app/documents.py](../../backend/app/documents.py) | [`upload_document`](../../backend/app/documents.py#L46) now ingests. `status` is `ready` or `no_text`. Every document response has `chunk_count`. New [`GET /documents/{id}/chunks`](../../backend/app/documents.py#L107). |
 | [backend/chunker.py](../../backend/chunker.py) | New [`clean_text`](../../backend/chunker.py#L22). `_check_sizes` became public `check_chunk_sizes` so settings can reuse it. |
 | [backend/extract.py](../../backend/extract.py) | The page loop moved into [`read_pages(doc, source)`](../../backend/extract.py#L34), so the API can read a PDF straight from uploaded bytes |
 | [backend/app/config.py](../../backend/app/config.py) | New `CHUNK_SIZE` (800) and `CHUNK_OVERLAP` (100) settings, checked at startup |

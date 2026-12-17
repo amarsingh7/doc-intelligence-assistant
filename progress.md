@@ -1,10 +1,10 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 3 code complete (2026-12-17), not committed; Week 4 next. Weeks 1-2 done and committed. Started 2026-11-18, so about 3 weeks behind plan: see compressed plan below.
+Current week: 4 code complete (2026-12-17), not committed; Week 5 next. Weeks 1-3 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 4 in Dec 23-29.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
-- Python version: 3.14.4 (via `py`). Fine for Weeks 1-2. Risk: Week 4 `sentence-transformers`/`torch` wheels. Check then. Python 3.12 is not installed; fallback is `pip install uv` then `uv venv -p 3.12` (tested 2026-12-16: uv downloads 3.12 by itself).
+- Python version: 3.14.4 (via `py`). torch 2.15 + sentence-transformers 6.3 installed fine on it (2026-12-17), so no fallback needed. (If ever needed: `pip install uv` then `uv venv -p 3.12`.)
 - Docker Desktop 29.10 (WSL2), installed 2026-12-17. Postgres 17.12 + pgvector 1.0.0 via `docker compose up -d db`.
 - Test PDFs chosen (synthetic, in `backend/samples/`, expected facts in `backend/samples/README.md`):
   1. `01_clean_paper.pdf`: 4 pages, single column, headings
@@ -25,9 +25,16 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 3: Ingestion into the database ([notes](docs/weeks/week-03-ingestion.md))
-- Status: code done 2026-12-17 on branch `week-3-ingestion`, not committed. Upload now extracts, cleans, chunks and stores chunks (`chunks` table, ON DELETE CASCADE); `GET /documents/{id}/chunks`; scanned PDFs stored as `no_text`. To do: read upload_document + clean_text, commit.
+- Status: done 2026-12-17, committed on branch `week-3-ingestion`. Upload now extracts, cleans, chunks and stores chunks (`chunks` table, ON DELETE CASCADE); `GET /documents/{id}/chunks`; scanned PDFs stored as `no_text`. To do: read upload_document + clean_text.
 - Measured: ingestion on upload 89 ms (clean paper, 12 chunks), 74 ms (two-column, 8 chunks), 18 ms (scanned, 0 chunks).
 - Eval set started: 19 questions in `backend/eval/questions.json`, evidence pages checked by a test.
+- What confused me: ___
+
+### Week 4: Embeddings + vector search ([notes](docs/weeks/week-04-embeddings-and-search.md))
+- Status: code done 2026-12-17 on branch `week-4-embeddings`, not committed. Chunks get 384-dim MiniLM embeddings in pgvector; `POST /search`; eval script `backend/eval/evaluate_retrieval.py`. To do: read embeddings.py, app/search.py, the eval script; commit.
+- Model chosen by measurement: MiniLM Recall@3 1.00 vs bge-small 0.88 (bge missed both table questions). Chunk size 800 kept: 1500 truncated 6 of 12 chunks at the 256-token limit.
+- No score threshold can detect "not in document" (answerable min 0.12 < unanswerable max 0.50): handle it in the Week 5 prompt.
+- Gotcha: `localhost` cost 2 s per request on Windows (IPv6 first); use 127.0.0.1. Matters for Flutter in Week 6.
 - What confused me: ___
 
 ### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
@@ -39,11 +46,11 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 | Jan 6-13 | 7 + 8 | 30 eval questions, Recall@K/latency, docker-compose, README, diagram, demo video. |
 
 ## Measurements (for resume later)
-- Recall@K: ___
-- Precision@K: ___
-- Median latency: ___
+- Recall@K (retrieval, 16 questions, within-document, MiniLM, 800/100): @1 0.75, @3 1.00, @5 1.00; MRR 0.88 (Week 4; small easy set, optimistic)
+- Precision@K: @1 0.75, @3 0.60, @5 0.48 (Week 4)
+- Median latency: search 40 ms (p95 45 ms) through the API; upload 0.5-0.7 s per sample PDF, mostly embedding (Week 4). Answer latency with LLM: ___
 - Number of eval questions: 19 so far (target 30-50 by Week 7)
-- Number of tests: 53 (Week 3: 14 Week 1 + 4 cleaning, 15 API, 20 eval-set checks)
+- Number of tests: 65 (Week 4: + 2 embeddings, 10 search)
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___
