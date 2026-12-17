@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from chunker import clean_text
+from eval.answer_checks import mentions
 from extract import extract_pages
 
 BACKEND = Path(__file__).parent.parent
@@ -26,6 +27,31 @@ def test_evidence_is_on_the_listed_pages(q):
         assert any(quote in clean_text(p.text) for p in pages), f"not found: {quote!r}"
     # Unanswerable questions have no answer and no evidence.
     assert (q["answer"] is None) == (q["evidence"] == [])
+
+
+@pytest.mark.parametrize("q", QUESTIONS, ids=[q["id"] for q in QUESTIONS])
+def test_key_facts_are_in_the_expected_answer(q):
+    # The answer eval checks LLM answers for these; the reference answer must pass too.
+    assert (q["must_mention"] == []) == (q["answer"] is None)
+    for term in q["must_mention"]:
+        assert mentions(q["answer"], term), f"{term!r} not in {q['answer']!r}"
+
+
+@pytest.mark.parametrize(
+    "text, term, expected",
+    [
+        ("We studied 42 apiaries", "42", True),
+        ("We studied 142 apiaries", "42", False),
+        ("Loss was 4.2 percent", "42", False),
+        ("Loss was 42.5 percent", "42", False),
+        ("It was 42.", "42", True),
+        ("a cap of 6 colonies", "six|6", True),
+        ("the west region", "West", True),
+        ("the Western region", "West", False),
+    ],
+)
+def test_mentions(text, term, expected):
+    assert mentions(text, term) is expected
 
 
 def test_ids_are_unique():
