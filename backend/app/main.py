@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 from psycopg_pool import PoolTimeout
@@ -51,6 +52,12 @@ def create_app(
         pool.close()
 
     app = FastAPI(title="Document Intelligence Assistant", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=settings.cors_origin_regex,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.include_router(documents.router)
     app.include_router(search.router)
     app.include_router(ask.router)

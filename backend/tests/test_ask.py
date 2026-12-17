@@ -64,12 +64,9 @@ def test_not_found_answer_has_no_citations(client, fake_llm):
 
     body = ask(client, "What was the total budget of the study?").json()
 
-    assert body == {
-        "question": "What was the total budget of the study?",
-        "answer": NOT_FOUND,
-        "found": False,
-        "citations": [],
-    }
+    assert body["answer"] == NOT_FOUND
+    assert body["found"] is False
+    assert body["citations"] == []
 
 
 def test_no_documents_means_not_found_without_calling_the_llm(client, fake_llm):

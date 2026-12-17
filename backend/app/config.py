@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     llm_model: str = llm.DEFAULT_MODEL  # any model you've pulled: `ollama list`
     ollama_url: str = llm.DEFAULT_URL
     llm_timeout_seconds: float = 180.0  # CPU-only answers take tens of seconds
+    # Web pages allowed to call the API from a browser (CORS). The Flutter web dev
+    # server runs on a random localhost port. Mobile and desktop apps ignore CORS.
+    cors_origin_regex: str = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
 
     @model_validator(mode="after")
     def _chunk_sizes_are_valid(self) -> "Settings":

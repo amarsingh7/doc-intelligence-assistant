@@ -33,3 +33,19 @@ ALTER TABLE chunks ADD COLUMN IF NOT EXISTS embedding vector(384);
 -- searches within one document scanned that document's rows and sorted them (exact).
 CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw
     ON chunks USING hnsw (embedding vector_cosine_ops);
+
+-- Week 6: chat history, one row per question and its answer. Deleting a document
+-- deletes its chat. document_id is NULL for questions asked across all documents.
+CREATE TABLE IF NOT EXISTS messages (
+    id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id  uuid        REFERENCES documents (id) ON DELETE CASCADE,
+    question     text        NOT NULL,
+    answer       text        NOT NULL,
+    found        boolean     NOT NULL,
+    -- A copy of what the user was shown (number, page, passage text, score),
+    -- so old answers display the same way later.
+    citations    jsonb       NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_document_id_created_at
+    ON messages (document_id, created_at);
