@@ -1,6 +1,6 @@
 # Week 6: Flutter app (upload, documents, chat with citations)
 
-**Status:** code complete 2026-12-17 on branch `week-6-flutter`, not committed yet. Backend 132 tests, app 47 tests (+1 live test), all passing.
+**Status:** done 2026-12-17, committed on branch `week-6-flutter`. Backend 132 tests, app 47 tests (+1 live test), all passing.
 - [ ] I have read `api_client.dart`, `documents_bloc.dart`, `chat_bloc.dart`, `chat_page.dart` and the new parts of `app/ask.py`, and can explain them.
 
 ## 1. Goal

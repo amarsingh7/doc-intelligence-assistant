@@ -1,6 +1,6 @@
 # Week 3: Ingestion into the database
 
-**Status:** code complete 2026-12-17 on branch `week-3-ingestion`, 53 tests passing against Docker Postgres, not committed yet.
+**Status:** done 2026-12-17, committed on branch `week-3-ingestion`, 53 tests passing against Docker Postgres.
 - [ ] I have read the new `upload_document` in `app/documents.py` and `clean_text` in `chunker.py`, and can explain them.
 
 ## 1. Goal

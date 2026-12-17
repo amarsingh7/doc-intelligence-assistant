@@ -1,6 +1,6 @@
 # After Week 8: Quality fixes from the evaluation
 
-**Status:** done 2026-12-17 on branch `quality-fixes`, not committed yet. Backend 287 tests passing.
+**Status:** done 2026-12-17, committed on branch `quality-fixes` and merged into `master`. Backend 287 tests passing.
 - [ ] I have read `_page_text` / `_table_rows` in `extract.py` and `resolve_section_citations` in `rag.py`, and can explain every line.
 - [ ] I can explain why the prompt rule and the near-duplicate filter were removed.
 
