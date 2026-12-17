@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 8 complete (2026-12-17). All 8 roadmap weeks are built, committed and merged into `master`. Quality fixes from the Week 7 evaluation done on `quality-fixes`, also merged into `master`. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
+Current week: 8 complete (2026-12-17). All 8 roadmap weeks are built, committed and merged into `master`. Quality fixes from the Week 7 evaluation done, committed on `master`. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -80,7 +80,7 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### After Week 8: Quality fixes ([notes](docs/weeks/quality-fixes.md), [report section 9](docs/evaluation-report.md#9-after-the-quality-fixes))
-- Status: done 2026-12-17, committed on branch `quality-fixes`, merged into `master`.
+- Status: done 2026-12-17, committed on `master`.
 - Built:
   - tables extracted as rows with column names (`extract.py`, PyMuPDF `find_tables`);
   - citations of section numbers (`[3.2]`) mapped back to the passage holding that heading (`rag.py`).

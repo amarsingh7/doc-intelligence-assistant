@@ -13,7 +13,7 @@ One file per roadmap week: what was built, how it works, what was measured, and 
 | 6 | Flutter app + chat history | Done 2026-12-17, committed on branch `week-6-flutter`. Web checked against the real backend; Android checked on a phone in Week 8. | [week-06-flutter-app.md](week-06-flutter-app.md) |
 | 7 | Evaluation + reliability | Done 2026-12-17, committed on branch `week-7-evaluation` | [week-07-evaluation.md](week-07-evaluation.md), report: [evaluation-report.md](../evaluation-report.md) |
 | 8 | Polish + deployment | Done 2026-12-17, committed on branch `week-8-polish` and merged into `master`. Backend runs in Docker; demo video not recorded yet. | [week-08-polish-and-deployment.md](week-08-polish-and-deployment.md), [README](../../README.md), [architecture](../architecture.md), [demo script](../demo-script.md) |
-| After 8 | Quality fixes from the evaluation | Done 2026-12-17, committed on branch `quality-fixes` and merged into `master`. 33 -> 36/42 answerable. | [quality-fixes.md](quality-fixes.md), report [section 9](../evaluation-report.md#9-after-the-quality-fixes) |
+| After 8 | Quality fixes from the evaluation | Done 2026-12-17, committed on `master`. 33 -> 36/42 answerable. | [quality-fixes.md](quality-fixes.md), report [section 9](../evaluation-report.md#9-after-the-quality-fixes) |
 
 ## Sections in every week's file
 1. **Goal**: where this week sits in the pipeline.
