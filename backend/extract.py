@@ -27,17 +27,26 @@ def extract_pages(pdf_path: Path) -> list[PageText]:
     except pymupdf.FileDataError as e:  # has the header but is corrupted
         raise ValueError(f"File {pdf_path} is not a readable PDF.") from e
 
-    pages = []
     with doc:
-        for i, page in enumerate(doc, start=1):
-            text = page.get_text()
-            if not text.strip():
-                logger.warning(f"Page {i} in {pdf_path} is empty.")
-                continue
-            pages.append(PageText(page_number=i, text=text))
-    
+        return read_pages(doc, source=str(pdf_path))
+
+
+def read_pages(doc: pymupdf.Document, source: str) -> list[PageText]:
+    """Text of each page that has any. `source` names the PDF in log messages.
+
+    Split out of extract_pages so the API can use it on a PDF opened from
+    uploaded bytes, without saving it to disk first.
+    """
+    pages = []
+    for i, page in enumerate(doc, start=1):
+        text = page.get_text()
+        if not text.strip():
+            logger.warning(f"Page {i} in {source} is empty.")
+            continue
+        pages.append(PageText(page_number=i, text=text))
+
     if not pages:
-        logger.warning(f"No pages extracted from {pdf_path}.")
+        logger.warning(f"No pages extracted from {source}.")
     return pages
 
 if __name__ == "__main__":

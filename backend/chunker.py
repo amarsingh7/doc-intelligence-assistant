@@ -3,6 +3,7 @@
 Chunks never cross a page boundary, so every chunk cites exactly one page.
 """
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from extract import PageText
@@ -10,6 +11,28 @@ from extract import PageText
 # After whitespace is collapsed, a sentence ends at . ! or ? followed by a space.
 # "6.1 percent" is safe (no space after the dot). "Dr. Smith" is a known false break.
 _SENTENCE_END = re.compile(r"[.!?] ")
+# Control characters that aren't whitespace (tab, newline, CR, form feed and
+# vertical tab are left for the whitespace step). NUL (\x00) matters most:
+# PostgreSQL refuses to store it in a text column.
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0e-\x1f\x7f]")
+# A word split by a hyphen at the end of a line: "infor-\nmation".
+_LINE_END_HYPHEN = re.compile(r"(\w)-\n\s*(\w)")
+
+
+def clean_text(text: str) -> str:
+    """Normalise PDF text before chunking.
+
+    1. NFKC: ligatures and look-alikes become plain letters ("ﬁ" -> "fi",
+       non-breaking space -> space), so search matches what people type.
+    2. Drop control characters.
+    3. Re-join words hyphenated across a line break.
+    4. Collapse all whitespace: PDF line breaks come from layout, not meaning,
+       and table cells (one per line) come back together as rows.
+    """
+    text = unicodedata.normalize("NFKC", text)
+    text = _CONTROL_CHARS.sub("", text)
+    text = _LINE_END_HYPHEN.sub(r"\1\2", text)
+    return " ".join(text.split())
 
 
 @dataclass
@@ -24,7 +47,7 @@ def chunk_pages(
     pages: list[PageText], doc_id: str, chunk_size: int = 800, overlap: int = 100
 ) -> list[Chunk]:
     """Chunk each page separately and number the chunks across the document."""
-    _check_sizes(chunk_size, overlap)
+    check_chunk_sizes(chunk_size, overlap)
     chunks: list[Chunk] = []
     for page in pages:
         for piece in chunk_text(page.text, chunk_size, overlap):
@@ -40,9 +63,8 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 100) -> list[str
     up to `overlap` characters earlier, so a fact cut at a boundary still
     appears whole in one of the two chunks.
     """
-    _check_sizes(chunk_size, overlap)
-    # PDF text has line breaks mid-sentence and one table cell per line: flatten it.
-    text = " ".join(text.split())
+    check_chunk_sizes(chunk_size, overlap)
+    text = clean_text(text)
 
     chunks: list[str] = []
     start = 0
@@ -59,7 +81,7 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 100) -> list[str
     return chunks
 
 
-def _check_sizes(chunk_size: int, overlap: int) -> None:
+def check_chunk_sizes(chunk_size: int, overlap: int) -> None:
     if chunk_size <= 0:
         raise ValueError("chunk_size must be positive.")
     if not 0 <= overlap < chunk_size:

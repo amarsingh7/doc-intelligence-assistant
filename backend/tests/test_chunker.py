@@ -1,12 +1,25 @@
 import pytest
 
-from chunker import chunk_pages, chunk_text
+from chunker import chunk_pages, chunk_text, clean_text
 from extract import PageText
 
 # ~55-char sentences: "Fact 7 is that hive 7 produced 21 kilograms of honey."
 LONG_TEXT = " ".join(
     f"Fact {i} is that hive {i} produced {i * 3} kilograms of honey." for i in range(40)
 )
+
+
+@pytest.mark.parametrize(
+    "raw, cleaned",
+    [
+        ("ﬁnd the ﬂow", "find the flow"),  # ligatures, non-breaking space
+        ("bad\x00byte", "badbyte"),  # NUL: PostgreSQL can't store it in text
+        ("infor-\nmation, well-known", "information, well-known"),  # only line-end hyphens join
+        ("a\x0cb\r\nc", "a b c"),  # form feed and CRLF are whitespace
+    ],
+)
+def test_clean_text_fixes_pdf_quirks(raw, cleaned):
+    assert clean_text(raw) == cleaned
 
 
 def test_empty_text_gives_no_chunks():
