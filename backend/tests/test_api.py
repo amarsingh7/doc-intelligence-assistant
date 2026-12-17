@@ -73,6 +73,38 @@ def test_upload_rejects_non_pdf_and_stores_nothing(client, data):
     assert list(client.app.state.settings.upload_dir.iterdir()) == []
 
 
+def _nothing_stored(client) -> bool:
+    with client.app.state.pool.connection() as conn:
+        rows = conn.execute("SELECT (SELECT count(*) FROM documents) + (SELECT count(*) FROM chunks) AS n")
+        no_rows = rows.fetchone()["n"] == 0
+    return no_rows and list(client.app.state.settings.upload_dir.iterdir()) == []
+
+
+def test_embedding_failure_stores_nothing(client, monkeypatch):
+    def crash(texts):
+        raise RuntimeError("embedding model crashed")
+
+    monkeypatch.setattr(client.app.state.embedder, "embed", crash)
+
+    # TestClient re-raises server errors; a real client would get a 500.
+    with pytest.raises(RuntimeError):
+        upload(client, CLEAN)
+    # Embedding runs before anything is written, so there's nothing to undo.
+    assert _nothing_stored(client)
+
+
+def test_disk_failure_rolls_back_the_rows(client, monkeypatch):
+    def disk_full(self, data):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_bytes", disk_full)
+
+    with pytest.raises(OSError):
+        upload(client, CLEAN)
+    # The document and chunk INSERTs were in the same transaction as the file write.
+    assert _nothing_stored(client)
+
+
 def test_upload_too_large_is_413(client, monkeypatch):
     monkeypatch.setattr(client.app.state.settings, "max_upload_bytes", 1000)
 
