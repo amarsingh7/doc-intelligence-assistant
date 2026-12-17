@@ -1,11 +1,12 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 4 code complete (2026-12-17), not committed; Week 5 next. Weeks 1-3 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Week 4 in Dec 23-29.
+Current week: 5 code complete (2026-12-17), not committed; Week 6 (Flutter) next. Weeks 1-4 done and committed. Started 2026-11-18 (about 3 weeks behind the original plan), but ahead of the compressed plan below, which had Weeks 4-5 in Dec 23-29.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
 - Python version: 3.14.4 (via `py`). torch 2.15 + sentence-transformers 6.3 installed fine on it (2026-12-17), so no fallback needed. (If ever needed: `pip install uv` then `uv venv -p 3.12`.)
 - Docker Desktop 29.10 (WSL2), installed 2026-12-17. Postgres 17.12 + pgvector 1.0.0 via `docker compose up -d db`.
+- LLM: Ollama 0.40.23 (installed 2026-12-17 with winget), model `llama3.2:3b` (2.0 GB). Free and local, my choice for a personal project. Laptop: i3-1315U, 16 GB RAM, no NVIDIA GPU, so it runs on the CPU.
 - Test PDFs chosen (synthetic, in `backend/samples/`, expected facts in `backend/samples/README.md`):
   1. `01_clean_paper.pdf`: 4 pages, single column, headings
   2. `02_two_column_table.pdf`: 2 pages; p1 two-column, p2 two tables
@@ -31,10 +32,17 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 - What confused me: ___
 
 ### Week 4: Embeddings + vector search ([notes](docs/weeks/week-04-embeddings-and-search.md))
-- Status: code done 2026-12-17 on branch `week-4-embeddings`, not committed. Chunks get 384-dim MiniLM embeddings in pgvector; `POST /search`; eval script `backend/eval/evaluate_retrieval.py`. To do: read embeddings.py, app/search.py, the eval script; commit.
+- Status: done 2026-12-17, committed on branch `week-4-embeddings`. Chunks get 384-dim MiniLM embeddings in pgvector; `POST /search`; eval script `backend/eval/evaluate_retrieval.py`. To do: read embeddings.py, app/search.py, the eval script.
 - Model chosen by measurement: MiniLM Recall@3 1.00 vs bge-small 0.88 (bge missed both table questions). Chunk size 800 kept: 1500 truncated 6 of 12 chunks at the 256-token limit.
 - No score threshold can detect "not in document" (answerable min 0.12 < unanswerable max 0.50): handle it in the Week 5 prompt.
 - Gotcha: `localhost` cost 2 s per request on Windows (IPv6 first); use 127.0.0.1. Matters for Flutter in Week 6.
+- What confused me: ___
+
+### Week 5: RAG answers with citations ([notes](docs/weeks/week-05-rag-answers.md))
+- Status: code done 2026-12-17 on branch `week-5-rag`, not committed. `POST /ask`: top 3 chunks -> prompt with numbered passages + pages -> local LLM (Ollama, llama3.2:3b) -> answer + citations, or the fixed "I could not find this in the document." LLM behind `generate(prompt) -> str` (`backend/llm.py`). Answer eval: `backend/eval/evaluate_answers.py`. To do: read llm.py, rag.py, app/ask.py, the eval script; commit.
+- Measured (19 questions, Ollama restarted before each run): 13/16 answerable correct and cited, 3/3 unanswerable said not found, no retrieval misses. 3 passages: median 22.1 s per answer vs 32.5 s with 5, same accuracy, so the default is 3.
+- Failures, all from the 3B model: table total (q15, said not found), the contradiction (q19, near-duplicate passages outvoted the table), 1 wrong citation.
+- Measuring mistake: Ollama's prompt cache made re-runs look 2x faster and once changed 3 answers. Restart Ollama before timing runs.
 - What confused me: ___
 
 ### Compressed plan (proposed 2026-12-16 to finish quickly; not yet confirmed)
@@ -48,9 +56,10 @@ Short status here. Full notes per week (what was built, how it works, measuremen
 ## Measurements (for resume later)
 - Recall@K (retrieval, 16 questions, within-document, MiniLM, 800/100): @1 0.75, @3 1.00, @5 1.00; MRR 0.88 (Week 4; small easy set, optimistic)
 - Precision@K: @1 0.75, @3 0.60, @5 0.48 (Week 4)
-- Median latency: search 40 ms (p95 45 ms) through the API; upload 0.5-0.7 s per sample PDF, mostly embedding (Week 4). Answer latency with LLM: ___
+- Median latency: search 40 ms (p95 45 ms) through the API; upload 0.5-0.7 s per sample PDF, mostly embedding (Week 4). Answer with local LLM on a laptop CPU: median 22.1 s (max 30.6 s) with 3 passages; ~60-80% of it is the model reading the prompt (Week 5)
+- Answer quality (Week 5, llama3.2:3b, 3 passages): 13/16 answerable correct and cited; 3/3 unanswerable said "not found"; 21/24 citations pointed at a passage holding the evidence
 - Number of eval questions: 19 so far (target 30-50 by Week 7)
-- Number of tests: 65 (Week 4: + 2 embeddings, 10 search)
+- Number of tests: 124 (Week 5: + 59, mostly prompt/citation, /ask and LLM client tests; Ollama not needed)
 
 ## Open issues / decisions
 - Chunks stay within a page boundary (for simple citations). Trade-off: ___
