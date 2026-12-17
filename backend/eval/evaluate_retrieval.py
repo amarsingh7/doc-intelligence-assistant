@@ -1,7 +1,8 @@
 """Measure retrieval quality on eval/questions.json. No LLM, no database.
 
 For each answerable question: embed it, rank chunks by cosine similarity, and
-count a hit if a top-K chunk contains one of the question's evidence quotes.
+count a hit if a top-K chunk contains one of the question's evidence quotes
+(all of them, for questions marked needs_all_evidence).
 
 Usage, from backend/:
     python eval/evaluate_retrieval.py
@@ -21,6 +22,7 @@ sys.path.insert(0, str(BACKEND))  # find chunker/extract/embeddings when run as 
 
 from chunker import Chunk, chunk_pages  # noqa: E402
 from embeddings import DEFAULT_MODEL, Embedder  # noqa: E402
+from eval.answer_checks import evidence_found  # noqa: E402
 from extract import extract_pages  # noqa: E402
 
 KS = (1, 3, 5)
@@ -53,6 +55,7 @@ def main() -> None:
         reciprocal_ranks, misses, unreachable = [], [], []
         top_scores = {"answerable": [], "unanswerable": []}
         query_ms = []
+        by_document: dict[str, list[bool]] = {}  # hit at K=3, per document
 
         for q in questions:
             # "document": search only the question's PDF (chat about one document).
@@ -75,8 +78,11 @@ def main() -> None:
             reciprocal_ranks.append(1 / rank if rank else 0.0)
             for k in KS:
                 found = len(relevant & set(ranked[:k]))
-                hits[k] += found > 0
+                hit = evidence_found(q, [chunks[i].text for i in ranked[:k]])
+                hits[k] += hit
                 precision[k].append(found / k)
+                if k == 3:
+                    by_document.setdefault(q["document"], []).append(hit)
             if rank != 1:
                 top = chunks[ranked[0]]
                 misses.append(f"  {q['id']} (relevant at rank {rank}): {q['question']}\n"
@@ -87,6 +93,8 @@ def main() -> None:
         print("  " + " | ".join(f"Recall@{k} {hits[k] / n:.2f} ({hits[k]}/{n})" for k in KS))
         print("  " + " | ".join(f"Precision@{k} {statistics.mean(precision[k]):.2f}" for k in KS)
               + f" | MRR {statistics.mean(reciprocal_ranks):.2f}")
+        print("  Recall@3 by document: " + ", ".join(
+            f"{name} {sum(h)}/{len(h)}" for name, h in sorted(by_document.items())))
         print(f"  Top-1 similarity, answerable: {_spread(top_scores['answerable'])}; "
               f"unanswerable: {_spread(top_scores['unanswerable'])}")
         print(f"  Question embedding time: median {statistics.median(query_ms):.0f} ms")
