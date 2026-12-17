@@ -8,7 +8,7 @@ Sample facts for later eval questions:
 - Number of apiaries studied: 42 (p1)
 - Yield increase within 500 m of hives: 23 percent (p1, p3)
 - Winter colony loss urban vs rural: 17 vs 29 percent (p3)
-- Recommended hive cap: 6 per sq km (p4)
+- Recommended hive cap: 6 per sq km (p3, in the Discussion; corrected from p4 on 2026-12-17)
 - Not in document (for "answer absent" test): the budget of the study, the funding agency
 
 ## 02_two_column_table.pdf (layout stress)
@@ -19,6 +19,9 @@ Sample facts:
 - East region growth: 27.6 percent; West was the only region to shrink, -1.8 (p2 table)
 - Total Q3 revenue: 1614 lakh rupees (p2 table)
 - Enterprise plan: 48 customers at Rs 6,500/month (p2 table)
+- Contradiction (good eval case): p1 says "Sales grew across all four regions", but the p2 table shows West shrank.
+
+The full evaluation set, with exact evidence quotes and pages checked by a test, is [../eval/questions.json](../eval/questions.json).
 
 ## 03_scanned_contract.pdf (failure case)
 Image only: PyMuPDF returns 0 chars. Your extractor must detect this, log a warning, and not crash or emit empty chunks.
