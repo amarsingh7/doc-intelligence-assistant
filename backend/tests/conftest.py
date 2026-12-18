@@ -27,6 +27,10 @@ def test_database_url() -> str:
             if not exists:
                 conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
     except psycopg.OperationalError:
+        # Locally, skipping is friendlier. In CI (GitHub sets CI=true) a skip would hide
+        # that the API tests never ran, so fail instead.
+        if os.environ.get("CI"):
+            pytest.fail("PostgreSQL not reachable in CI: check the workflow's postgres service.")
         pytest.skip("PostgreSQL not reachable. Start it with: docker compose up -d db")
     return TEST_DATABASE_URL
 
