@@ -1,6 +1,6 @@
 # Progress: RAG Document Intelligence Assistant
 
-Current week: 8 complete (2026-12-17). All 8 roadmap weeks are built, committed and merged into `master`. Quality fixes from the Week 7 evaluation done, committed on `master`. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Left: record the demo video.
+Current week: 8 complete (2026-12-17). All 8 roadmap weeks are built, committed and merged into `master`. Quality fixes from the Week 7 evaluation done, committed on `master`. Started 2026-11-18 (about 3 weeks behind the original plan), but finished well ahead of the compressed plan below, which ended on Jan 13. Demo video recorded 2026-12-18 and linked in the README, with screenshots. The roadmap is complete.
 
 ## Environment
 - OS: Windows (Git Bash / MINGW64)
@@ -65,7 +65,8 @@ Short status here. Full notes per week (what was built, how it works, measuremen
   - Request logging with request ids and a JSON 500 (`app/logs.py`).
   - `LOG_LEVEL`, settings logged at startup, Ollama check at startup.
   - Root README, docs/architecture.md (Mermaid diagrams), docs/demo-script.md.
-- To do: read Dockerfile, docker-compose.yml, app/logs.py; record the demo video.
+- To do: read Dockerfile, docker-compose.yml, app/logs.py.
+- Demo video: recorded 2026-12-18, [on YouTube](https://youtu.be/ZK-PtQQvd6w).
 - Measured:
   - image: 2.67 GB (PyTorch 817 MB), first build 431 s, start to ready ~9 s;
   - in Docker: /search p50 72 ms (native 20-26 ms), upload 0.3-0.7 s, Recall@3 41/42, /ask 26 s (Ollama-bound).

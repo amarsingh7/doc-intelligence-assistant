@@ -2,7 +2,7 @@
 
 **Status:** done 2026-12-17, committed on branch `week-8-polish` and merged into `master`. Backend 274 tests passing; the whole backend runs with `docker compose up -d --build`.
 - [ ] I have read `backend/Dockerfile`, `docker-compose.yml` and `app/logs.py`, and can explain every line.
-- [ ] I have recorded the demo video ([docs/demo-script.md](../demo-script.md)) and linked it in the README.
+- [x] I have recorded the demo video ([docs/demo-script.md](../demo-script.md)) and linked it in the README.
 
 **The deliverables:**
 - [README.md](../../README.md): what it is, measured results, quick start, API, configuration, limitations.
@@ -275,7 +275,7 @@ It already runs on my laptop with the model downloaded, and on Docker Desktop a 
 8. Who can reach port 8000 with the default compose file, and how would you limit it?
 
 ## 11. After Week 8
-- **Record the demo video** with [docs/demo-script.md](../demo-script.md), and add it and a screenshot to the README.
+- **Record the demo video** with [docs/demo-script.md](../demo-script.md), and add it and a screenshot to the README. Done 2026-12-18: [YouTube](https://youtu.be/ZK-PtQQvd6w), with three screenshots in the README.
 - **Cheap quality fixes the eval can prove** (carried from Week 7; rerun the answer eval after each):
   - the section-number citation clash;
   - tables as rows with headers;

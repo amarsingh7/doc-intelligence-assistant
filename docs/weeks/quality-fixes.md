@@ -231,5 +231,5 @@ Partly, and the report says so: I wrote both fixes knowing those documents. Both
 
 ## 11. Carried forward
 - The Docker image is rebuilt with these fixes. PDFs uploaded before need a delete and re-upload to get table rows.
-- Record the demo video ([demo-script.md](../demo-script.md)).
+- Record the demo video ([demo-script.md](../demo-script.md)). Done 2026-12-18, linked in the README.
 - Next quality step, not started: a larger model for the 6 remaining failures, and the number check at answer time (q06).

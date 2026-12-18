@@ -8,6 +8,12 @@ A: 42 rooftop apiaries were studied across three cities over 18 months [1].
    [1] 01_clean_paper.pdf, page 1: "We studied 42 rooftop apiaries across three cities over 18 months. ..."
 ```
 
+**[Watch the 2-minute demo on YouTube](https://youtu.be/ZK-PtQQvd6w)**: upload a PDF, ask questions, open a cited passage, and see it decline a question the document doesn't answer.
+
+| Documents | Answer with a citation | The cited passage |
+|---|---|---|
+| <img src="docs/screenshots/documents.png" width="250" alt="Document list: three PDFs, one flagged as a scan with no text"> | <img src="docs/screenshots/answer.png" width="250" alt="Chat: an answer citing page 1, a question the document doesn't answer, and a summary"> | <img src="docs/screenshots/passage.png" width="250" alt="Bottom sheet showing the page 1 passage behind citation [1]"> |
+
 ## Architecture
 
 ```mermaid

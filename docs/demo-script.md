@@ -28,7 +28,13 @@ A short screen recording for the README and for interviews. It shows the app on 
 **Phone**
 
 7. Turn on Do Not Disturb. Pick light or dark mode: the app follows the phone.
-8. **Warm up the model** within the minute before recording: `ollama run llama3.2:3b "hi"` on the laptop. After 5 idle minutes Ollama unloads it, and the next answer takes 8-9 s longer. If you pause for longer than that between takes, warm it up again.
+8. **Warm up the model** just before recording. The `ollama` command may not be on the PATH, so call its API from PowerShell:
+
+   ```powershell
+   Invoke-RestMethod -Method Post http://127.0.0.1:11434/api/generate -ContentType 'application/json' -Body '{"model":"llama3.2:3b","prompt":"hi","stream":false,"keep_alive":"30m"}'
+   ```
+
+   `keep_alive` keeps it loaded for 30 minutes (the default is 5). If it unloads, the next answer takes 8-9 s longer. `Invoke-RestMethod http://127.0.0.1:11434/api/ps` shows whether it's loaded.
 
 **Recording tools, all free**
 - Phone: the phone's own screen recorder, or [scrcpy](https://github.com/Genymobile/scrcpy), which mirrors it on the laptop (`scrcpy --record demo-phone.mp4`).
